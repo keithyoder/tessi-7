@@ -17,9 +17,6 @@ require 'capistrano/deploy'
 require 'capistrano/scm/git'
 install_plugin Capistrano::SCM::Git
 
-require 'capistrano/sidekiq'
-install_plugin Capistrano::Sidekiq::Systemd
-
 # Include tasks from other gems included in your Gemfile
 #
 # For documentation on these, see for example:

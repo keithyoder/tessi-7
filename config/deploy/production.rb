@@ -62,26 +62,21 @@ server '201.71.24.5', user: 'deploy', roles: %w[app db web]
 append :linked_files, 'config/certificates/tessi.pfx'
 append :linked_dirs, 'log', 'tmp/pids', 'tmp/cache', 'tmp/sockets', 'public/system'
 
-namespace :deploy do
-  desc 'Run yarn install'
-  task :yarn_install do
-    on roles(:web) do
-      within release_path do
-        execute :yarn, 'install --production --frozen-lockfile'
-      end
-    end
-  end
-
-  desc 'Build CSS'
-  task :build_css do
-    on roles(:web) do
-      within release_path do
-        execute :yarn, 'build:css'
+namespace :sidekiq do
+  desc 'Restart Sidekiq so that it runs the current release'
+  task :restart do
+    on roles(:app) do
+      # sidekiq-tessi7 is a system service with Restart=always. The deploy user
+      # cannot `systemctl restart` it without sudo, but does own the process, so
+      # stop it and let systemd start it again.
+      pid = capture(:systemctl, 'show -p MainPID --value sidekiq-tessi7.service').to_i
+      if pid.positive?
+        execute :kill, "-TERM #{pid}"
+      else
+        warn 'sidekiq-tessi7 is not running. Start it with: sudo systemctl start sidekiq-tessi7'
       end
     end
   end
 end
 
-# Run in this order
-before 'deploy:assets:precompile', 'deploy:yarn_install'
-after 'deploy:yarn_install', 'deploy:build_css'
+after 'deploy:published', 'sidekiq:restart'

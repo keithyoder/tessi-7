@@ -24,7 +24,7 @@ class PagamentoPerfil < ApplicationRecord
   has_many :faturas, dependent: :restrict_with_exception
   has_many :contratos, dependent: :restrict_with_exception
   has_many :retornos, dependent: :restrict_with_exception
-  enum tipo: { 'Boleto' => 3, 'Débito Automático' => 2, 'API' => 4 }
+  enum :tipo, { 'Boleto' => 3, 'Débito Automático' => 2, 'API' => 4 }
   scope :ativos, ->(perfil_atual = nil) { where('ativo').or(PagamentoPerfil.where(id: perfil_atual)) }
 
   def remessa(sequencia = 1)

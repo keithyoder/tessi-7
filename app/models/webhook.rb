@@ -13,7 +13,7 @@
 class Webhook < ApplicationRecord
   has_secure_token
   has_many :eventos, class_name: 'WebhookEvento', dependent: :destroy
-  enum tipo: {
+  enum :tipo, {
     banco_do_brasil: 101,
     gerencianet: 102,
     autentique: 103,

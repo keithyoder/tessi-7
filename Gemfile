@@ -13,7 +13,7 @@ gem 'bootsnap', require: false
 gem 'csv'
 gem 'pg', '>= 1.6', '< 2.0', force_ruby_platform: true
 gem 'puma'
-gem 'rails', '~> 7.2', '>= 7.2.3.1'
+gem 'rails', '~> 8.0'
 
 # ------------------------------------------------------------
 # Frontend / Assets

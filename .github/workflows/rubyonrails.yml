@@ -29,6 +29,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v6
       # Add or replace dependency steps here
+      # cap2, a dependency of net-ping on Linux, needs the libcap headers
+      - name: Install system libraries
+        run: sudo apt-get update && sudo apt-get install -y libcap-dev
       - name: Install Ruby and gems
         uses: ruby/setup-ruby@v1
         with:
@@ -45,6 +48,9 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+      # cap2, a dependency of net-ping on Linux, needs the libcap headers
+      - name: Install system libraries
+        run: sudo apt-get update && sudo apt-get install -y libcap-dev
       - name: Install Ruby and gems
         uses: ruby/setup-ruby@v1
         with:

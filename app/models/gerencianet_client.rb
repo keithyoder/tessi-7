@@ -23,7 +23,7 @@ class GerencianetClient # rubocop:disable Metrics/ClassLength
       ],
       metadata: {
         custom_id: fatura.id.to_s,
-        notification_url: "https://erp.tessi.com.br/webhooks/#{Webhook.find_by(tipo: :gerencianet).token}"
+        notification_url: "https://erp7.tessi.com.br/webhooks/#{Webhook.find_by(tipo: :gerencianet).token}"
       },
       payment: {
         banking_billet: {
@@ -134,7 +134,7 @@ class GerencianetClient # rubocop:disable Metrics/ClassLength
       ],
       metadata: {
         custom_id: contrato.id.to_s,
-        notification_url: "https://erp.tessi.com.br/webhooks/#{Webhook.find_by(tipo: :gerencianet).token}"
+        notification_url: "https://erp7.tessi.com.br/webhooks/#{Webhook.find_by(tipo: :gerencianet).token}"
       },
       payment: {
         credit_card: {

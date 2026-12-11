@@ -282,7 +282,7 @@ RSpec.describe IpRedesController, type: :controller do
 
         it 'retorna status unprocessable_content' do
           post :create, params: { ip_rede: invalid_attributes }
-          expect(response).to have_http_status(:unprocessable_content)
+          expect(response).to have_http_status(422)
         end
 
         it 'atribui @ip_rede com erros' do
@@ -335,7 +335,7 @@ RSpec.describe IpRedesController, type: :controller do
 
         it 'retorna status unprocessable_content' do
           patch :update, params: { id: ip_rede.id, ip_rede: invalid_attributes }
-          expect(response).to have_http_status(:unprocessable_content)
+          expect(response).to have_http_status(422)
         end
 
         it 'atribui @ip_rede com erros' do

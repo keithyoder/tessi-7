@@ -20,7 +20,7 @@ RSpec.describe Contratos::TermosController, type: :controller do
     let(:pdf_data) { '%PDF fake' }
 
     before do
-      allow(service).to receive(:gerar_pdf).and_return(pdf_data)
+      allow(service).to receive(:gerar_pdf).and_return(StringIO.new(pdf_data))
     end
 
     it 'returns a PDF inline' do

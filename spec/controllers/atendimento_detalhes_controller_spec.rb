@@ -22,7 +22,7 @@ RSpec.describe AtendimentoDetalhesController, type: :controller do
   describe 'Autorização' do
     context 'quando não está logado' do
       it 'redireciona para a página de login' do
-        get :new, params: { atendimento_id: atendimento.id }
+        post :create, params: { atendimento_id: atendimento.id, atendimento_detalhe: valid_attributes }
         expect(response).to redirect_to(new_user_session_path)
       end
     end
@@ -33,7 +33,7 @@ RSpec.describe AtendimentoDetalhesController, type: :controller do
       before { sign_in unauthorized_user }
 
       it 'redireciona para a página inicial' do
-        get :new, params: { atendimento_id: atendimento.id }
+        post :create, params: { atendimento_id: atendimento.id, atendimento_detalhe: valid_attributes }
         expect(response).to redirect_to(root_path)
       end
     end
@@ -41,13 +41,6 @@ RSpec.describe AtendimentoDetalhesController, type: :controller do
 
   context 'quando está logado com permissão' do
     before { sign_in user }
-
-    describe 'GET #new' do
-      it 'retorna status de sucesso' do
-        get :new, params: { atendimento_id: atendimento.id }
-        expect(response).to have_http_status(:success)
-      end
-    end
 
     describe 'POST #create' do
       context 'com parâmetros válidos' do
@@ -71,9 +64,10 @@ RSpec.describe AtendimentoDetalhesController, type: :controller do
           end.not_to change(AtendimentoDetalhe, :count)
         end
 
-        it 'retorna status de unprocessable content' do
+        it 'redireciona para o atendimento com um alerta' do
           post :create, params: { atendimento_id: atendimento.id, atendimento_detalhe: invalid_attributes }
-          expect(response).to have_http_status(:unprocessable_content)
+          expect(response).to redirect_to(atendimento)
+          expect(flash[:alert]).to be_present
         end
       end
     end

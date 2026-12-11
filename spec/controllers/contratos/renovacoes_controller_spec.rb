@@ -15,6 +15,13 @@ RSpec.describe Contratos::RenovacoesController, type: :controller do
   end
 
   let(:service) { instance_double(Contratos::RenovarService) }
+  let(:responsavel_padrao) { create(:user, role: :financeiro_n1) }
+
+  before do
+    allow(User).to receive(:find).and_call_original
+    allow(User).to receive(:find).with(described_class::RESPONSAVEL_PADRAO_ID).and_return(responsavel_padrao)
+    allow(Contratos::AbrirAtendimentoRenovacaoService).to receive(:call)
+  end
 
   shared_examples 'não autorizado a renovar contrato' do
     it 'lança CanCan::AccessDenied' do
@@ -40,6 +47,8 @@ RSpec.describe Contratos::RenovacoesController, type: :controller do
 
         expect(response).to redirect_to(contrato)
         expect(flash[:notice]).to eq('2 faturas geradas com sucesso.')
+        expect(Contratos::AbrirAtendimentoRenovacaoService).to have_received(:call)
+          .with(hash_including(contrato: contrato, responsavel: responsavel_padrao))
       end
 
       it 'redireciona com aviso quando não há meses restantes' do

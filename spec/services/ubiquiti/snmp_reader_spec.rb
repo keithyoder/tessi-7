@@ -52,8 +52,19 @@ RSpec.describe Ubiquiti::SnmpReader do
     snmp_string('Null')
   end
 
+  def stub_interfaces(*interfaces)
+    allow(manager).to receive(:walk).with(['1.3.6.1.2.1.2.2.1.2', '1.3.6.1.2.1.2.2.1.6']) do |&block|
+      interfaces.each { |nome, mac| block.call(snmp_varbind(nome), snmp_varbind(mac)) }
+    end
+  end
+
+  def snmp_varbind(value)
+    double('VarBind', value: value) # rubocop:disable RSpec/VerifiedDoubles
+  end
+
   before do
     allow(SNMP::Manager).to receive(:open).and_yield(manager)
+    stub_interfaces(['eth0', "\x00\x00\x00\x00\x00\x01".b], ['ath0', raw_mac_bytes])
   end
 
   describe '#coletar_informacoes' do
@@ -146,19 +157,12 @@ RSpec.describe Ubiquiti::SnmpReader do
       end
     end
 
-    context 'when primary MAC returns invalid data' do
-      it 'falls back to mac_ubnt' do
-        ubnt_mac = "\x18\xE8\x29\x7E\xCD\xAE".dup.force_encoding('BINARY')
-        bad_mac = "\x00\x00\x00\x00\x00\x00".dup.force_encoding('BINARY')
-        response = build_response(
-          mac: snmp_octet(bad_mac),
-          mac_ubnt: snmp_octet(ubnt_mac)
-        )
-        allow(manager).to receive(:get).and_return(response)
+    context 'when there is no wireless interface' do
+      it 'returns no MAC address' do
+        stub_interfaces(['eth0', raw_mac_bytes])
+        allow(manager).to receive(:get).and_return(build_response)
 
-        result = reader.coletar_informacoes
-
-        expect(result[:mac]).to eq('18:E8:29:7E:CD:AE')
+        expect(reader.coletar_informacoes[:mac]).to be_nil
       end
     end
 

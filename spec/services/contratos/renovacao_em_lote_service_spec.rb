@@ -4,6 +4,8 @@ require 'rails_helper'
 
 RSpec.describe Contratos::RenovacaoEmLoteService do
   let!(:pagamento_perfil) { any_pagamento_perfil }
+  let(:responsavel) { create(:user, role: :financeiro_n1) }
+  let(:usuarios) { { responsavel: responsavel, aberto_por: responsavel } }
 
   let!(:contrato_elegivel) do
     build(
@@ -23,6 +25,8 @@ RSpec.describe Contratos::RenovacaoEmLoteService do
   end
 
   before do
+    allow(Contratos::AbrirAtendimentoRenovacaoService).to receive(:call)
+
     create(
       :fatura,
       contrato: contrato_elegivel,
@@ -43,6 +47,7 @@ RSpec.describe Contratos::RenovacaoEmLoteService do
       allow(Contratos::RenovarService).to receive(:new).and_return(renovar_service)
 
       resultado = described_class.new(
+        **usuarios,
         pagamento_perfil_id: pagamento_perfil.id,
         meses_por_fatura: 1
       ).call
@@ -52,6 +57,16 @@ RSpec.describe Contratos::RenovacaoEmLoteService do
       expect(resultado.total_renovados).to eq(1)
       expect(resultado.total_ignorados).to eq(0)
       expect(resultado.total_erros).to eq(0)
+    end
+
+    it 'abre o atendimento de renovação com os responsáveis informados' do
+      renovar_service = instance_double(Contratos::RenovarService, call: [double])
+      allow(Contratos::RenovarService).to receive(:new).and_return(renovar_service)
+
+      described_class.new(**usuarios, pagamento_perfil_id: pagamento_perfil.id).call
+
+      expect(Contratos::AbrirAtendimentoRenovacaoService).to have_received(:call)
+        .with(contrato: contrato_elegivel, **usuarios)
     end
 
     context 'quando contrato não é elegível' do
@@ -87,6 +102,7 @@ RSpec.describe Contratos::RenovacaoEmLoteService do
         allow(Contratos::RenovarService).to receive(:new)
 
         resultado = described_class.new(
+          **usuarios,
           pagamento_perfil_id: pagamento_perfil.id
         ).call
 
@@ -102,6 +118,7 @@ RSpec.describe Contratos::RenovacaoEmLoteService do
         allow(Contratos::RenovarService).to receive(:new).and_raise(StandardError, 'Erro de teste')
 
         resultado = described_class.new(
+          **usuarios,
           pagamento_perfil_id: pagamento_perfil.id
         ).call
 
@@ -149,6 +166,7 @@ RSpec.describe Contratos::RenovacaoEmLoteService do
         allow(Contratos::RenovarService).to receive(:new).and_return(renovar_service)
 
         resultado = described_class.new(
+          **usuarios,
           pagamento_perfil_id: pagamento_perfil.id
         ).call
 
@@ -164,6 +182,7 @@ RSpec.describe Contratos::RenovacaoEmLoteService do
         allow(Contratos::RenovarService).to receive(:new).and_return(renovar_service)
 
         described_class.new(
+          **usuarios,
           pagamento_perfil_id: pagamento_perfil.id,
           meses_por_fatura: 3
         ).call

@@ -12,6 +12,9 @@ RSpec.describe RenovarContratosJob, type: :job do
       )
     end
 
+    let(:usuario) { create(:user, role: :financeiro_n1) }
+    let(:ids) { { responsavel_id: usuario.id, aberto_por_id: usuario.id } }
+
     let(:service) { instance_double(Contratos::RenovacaoEmLoteService, call: resultado_mock) }
 
     before do
@@ -23,18 +26,20 @@ RSpec.describe RenovarContratosJob, type: :job do
       allow(service).to receive(:puts)
       allow($stdout).to receive(:puts)
 
-      described_class.perform_now(pagamento_perfil_id: 1, meses_por_fatura: 3)
+      described_class.perform_now(**ids, pagamento_perfil_id: 1, meses_por_fatura: 3)
 
       expect(Contratos::RenovacaoEmLoteService).to have_received(:new).with(
         pagamento_perfil_id: 1,
-        meses_por_fatura: 3
+        meses_por_fatura: 3,
+        responsavel: usuario,
+        aberto_por: usuario
       )
       expect(service).to have_received(:call)
     end
 
     it 'imprime relatório com contratos renovados', :aggregate_failures do
       output = capture_stdout do
-        described_class.perform_now(pagamento_perfil_id: 1)
+        described_class.perform_now(**ids, pagamento_perfil_id: 1)
       end
 
       expect(output).to include('João Silva')
@@ -50,11 +55,13 @@ RSpec.describe RenovarContratosJob, type: :job do
       # Suppress output for this test
       allow($stdout).to receive(:puts)
 
-      described_class.perform_now
+      described_class.perform_now(**ids)
 
       expect(Contratos::RenovacaoEmLoteService).to have_received(:new).with(
         pagamento_perfil_id: 1,
-        meses_por_fatura: 1
+        meses_por_fatura: 1,
+        responsavel: usuario,
+        aberto_por: usuario
       )
     end
   end

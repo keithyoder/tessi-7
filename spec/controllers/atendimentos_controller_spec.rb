@@ -208,7 +208,7 @@ RSpec.describe AtendimentosController, type: :controller do
 
         it 'retorna status unprocessable_content' do
           post :create, params: invalid_params
-          expect(response).to have_http_status(:unprocessable_content)
+          expect(response).to have_http_status(422)
         end
       end
     end
@@ -247,7 +247,7 @@ RSpec.describe AtendimentosController, type: :controller do
 
         it 'retorna status unprocessable_content' do
           patch :update, params: { id: atendimento.id, atendimento: { pessoa_id: nil } }
-          expect(response).to have_http_status(:unprocessable_content)
+          expect(response).to have_http_status(422)
         end
       end
     end

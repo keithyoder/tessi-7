@@ -27,7 +27,8 @@ RSpec.describe Atendimentos::CriarService do
             atendimento_params: valid_atendimento_params,
             detalhe_tipo: detalhe_tipo,
             detalhe_descricao: detalhe_descricao,
-            atendente: atendente
+            atendente: atendente,
+            aberto_por: atendente
           )
         end.to change(Atendimento, :count).by(1)
           .and change(AtendimentoDetalhe, :count).by(1)
@@ -38,7 +39,8 @@ RSpec.describe Atendimentos::CriarService do
           atendimento_params: valid_atendimento_params,
           detalhe_tipo: detalhe_tipo,
           detalhe_descricao: detalhe_descricao,
-          atendente: atendente
+          atendente: atendente,
+          aberto_por: atendente
         )
 
         expect(result[:success]).to be true
@@ -49,7 +51,8 @@ RSpec.describe Atendimentos::CriarService do
           atendimento_params: valid_atendimento_params,
           detalhe_tipo: detalhe_tipo,
           detalhe_descricao: detalhe_descricao,
-          atendente: atendente
+          atendente: atendente,
+          aberto_por: atendente
         )
 
         expect(result[:atendimento]).to be_persisted
@@ -63,7 +66,8 @@ RSpec.describe Atendimentos::CriarService do
           atendimento_params: valid_atendimento_params,
           detalhe_tipo: detalhe_tipo,
           detalhe_descricao: detalhe_descricao,
-          atendente: atendente
+          atendente: atendente,
+          aberto_por: atendente
         )
 
         detalhe = result[:detalhe]
@@ -79,7 +83,8 @@ RSpec.describe Atendimentos::CriarService do
           atendimento_params: valid_atendimento_params,
           detalhe_tipo: detalhe_tipo,
           detalhe_descricao: detalhe_descricao,
-          atendente: atendente
+          atendente: atendente,
+          aberto_por: atendente
         )
 
         expect(result[:atendimento].detalhes).to include(result[:detalhe])
@@ -95,7 +100,8 @@ RSpec.describe Atendimentos::CriarService do
           atendimento_params: valid_atendimento_params,
           detalhe_tipo: tipo_integer,
           detalhe_descricao: detalhe_descricao,
-          atendente: atendente
+          atendente: atendente,
+          aberto_por: atendente
         )
 
         expect(result[:success]).to be true
@@ -118,7 +124,8 @@ RSpec.describe Atendimentos::CriarService do
             atendimento_params: invalid_atendimento_params,
             detalhe_tipo: detalhe_tipo,
             detalhe_descricao: detalhe_descricao,
-            atendente: atendente
+            atendente: atendente,
+            aberto_por: atendente
           )
         end.not_to change(Atendimento, :count)
 
@@ -130,7 +137,8 @@ RSpec.describe Atendimentos::CriarService do
           atendimento_params: invalid_atendimento_params,
           detalhe_tipo: detalhe_tipo,
           detalhe_descricao: detalhe_descricao,
-          atendente: atendente
+          atendente: atendente,
+          aberto_por: atendente
         )
 
         expect(result[:success]).to be false
@@ -141,7 +149,8 @@ RSpec.describe Atendimentos::CriarService do
           atendimento_params: invalid_atendimento_params,
           detalhe_tipo: detalhe_tipo,
           detalhe_descricao: detalhe_descricao,
-          atendente: atendente
+          atendente: atendente,
+          aberto_por: atendente
         )
 
         expect(result[:atendimento]).to be_present
@@ -159,7 +168,8 @@ RSpec.describe Atendimentos::CriarService do
             atendimento_params: valid_atendimento_params,
             detalhe_tipo: detalhe_tipo,
             detalhe_descricao: invalid_detalhe_descricao,
-            atendente: atendente
+            atendente: atendente,
+            aberto_por: atendente
           )
         end.not_to change(Atendimento, :count)
 
@@ -171,7 +181,8 @@ RSpec.describe Atendimentos::CriarService do
           atendimento_params: valid_atendimento_params,
           detalhe_tipo: detalhe_tipo,
           detalhe_descricao: invalid_detalhe_descricao,
-          atendente: atendente
+          atendente: atendente,
+          aberto_por: atendente
         )
 
         expect(result[:success]).to be false
@@ -182,7 +193,8 @@ RSpec.describe Atendimentos::CriarService do
           atendimento_params: valid_atendimento_params,
           detalhe_tipo: detalhe_tipo,
           detalhe_descricao: invalid_detalhe_descricao,
-          atendente: atendente
+          atendente: atendente,
+          aberto_por: atendente
         )
 
         expect(result[:detalhe]).to be_present
@@ -206,7 +218,8 @@ RSpec.describe Atendimentos::CriarService do
             atendimento_params: valid_atendimento_params,
             detalhe_tipo: detalhe_tipo,
             detalhe_descricao: detalhe_descricao,
-            atendente: atendente
+            atendente: atendente,
+            aberto_por: atendente
           )
         end.not_to change(Atendimento, :count)
       end
@@ -220,7 +233,8 @@ RSpec.describe Atendimentos::CriarService do
             atendimento_params: valid_atendimento_params,
             detalhe_tipo: detalhe_tipo,
             detalhe_descricao: '', # inválido
-            atendente: atendente
+            atendente: atendente,
+            aberto_por: atendente
           )
         end.not_to change(Atendimento, :count)
 
@@ -237,7 +251,8 @@ RSpec.describe Atendimentos::CriarService do
             atendimento_params: valid_atendimento_params,
             detalhe_tipo: detalhe_tipo,
             detalhe_descricao: descricao_com_cartao,
-            atendente: atendente
+            atendente: atendente,
+            aberto_por: atendente
           )
         end.not_to change(Atendimento, :count)
 

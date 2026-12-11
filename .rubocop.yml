@@ -123,3 +123,7 @@ RSpec/ContextWording:
     - sem      # "sem" = "without" em português
     - para     # "para" = "for" em português
     - dado     # "dado" = "given" em português
+# Rails 8's params.expect changes the response for missing params (400 instead of 422).
+# Adopt it deliberately, not as part of the upgrade.
+Rails/StrongParametersExpect:
+  Enabled: false

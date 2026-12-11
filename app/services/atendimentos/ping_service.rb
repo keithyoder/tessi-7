@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'open3'
+
 module Atendimentos
   class PingService
     PACOTES      = 10
@@ -59,16 +61,18 @@ module Atendimentos
       { tcp_porta: PORTA_ACESSO, tcp_acessivel: false, tcp_erro: 'Timeout' }
     end
 
+    # Argumentos separados: o comando não passa pelo shell.
     def executar_ping
-      `#{comando_ping} 2>&1`
+      saida, = Open3.capture2e(*comando_ping)
+      saida
     end
 
     def comando_ping
-      if macos?
-        "ping -c #{PACOTES} -i #{INTERVALO} -W #{TIMEOUT * 1000} #{@ip}"
-      else
-        "ping -c #{PACOTES} -i #{INTERVALO} -W #{TIMEOUT} -w #{((PACOTES * INTERVALO) + (TIMEOUT * 2)).ceil} #{@ip}"
-      end
+      opcoes = ['ping', '-c', PACOTES.to_s, '-i', INTERVALO.to_s]
+      return opcoes + ['-W', (TIMEOUT * 1000).to_s, @ip] if macos?
+
+      prazo = ((PACOTES * INTERVALO) + (TIMEOUT * 2)).ceil
+      opcoes + ['-W', TIMEOUT.to_s, '-w', prazo.to_s, @ip]
     end
 
     def macos?

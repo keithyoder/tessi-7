@@ -60,7 +60,9 @@ gem 'oauth2'
 gem 'net-ftp'
 gem 'net-ping'
 gem 'net-scp'
-gem 'net-ssh'
+# Stay on 7.3: 8.x drops ssh-rsa and older key exchanges by default, which
+# older radio firmware may need
+gem 'net-ssh', '~> 7.3.10'
 gem 'snmp'
 
 # ------------------------------------------------------------
@@ -101,7 +103,7 @@ gem 'kaminari', github: 'kaminari/kaminari'
 gem 'pagy', '~> 9.3'
 gem 'phonelib'
 gem 'rails-settings-cached', '~> 2.0'
-gem 'ransack'
+gem 'ransack', '~> 4.4', '>= 4.4.4'
 gem 'simple_form'
 
 # ------------------------------------------------------------

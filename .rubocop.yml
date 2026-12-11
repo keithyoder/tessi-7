@@ -1,3 +1,10 @@
+inherit_from: .rubocop_todo.yml
+
+# Soma as listas de exclusão daqui às do arquivo acima, em vez de substituí-las
+inherit_mode:
+  merge:
+    - Exclude
+
 plugins:
   - rubocop-rspec
   - rubocop-rails

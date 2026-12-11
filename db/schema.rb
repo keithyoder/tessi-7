@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_03_31_175039) do
+ActiveRecord::Schema[7.2].define(version: 2026_08_18_132926) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -63,6 +63,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_03_31_175039) do
     t.bigint "fatura_id"
     t.datetime "created_at", precision: nil, null: false
     t.datetime "updated_at", precision: nil, null: false
+    t.bigint "aberto_por_id"
+    t.index ["aberto_por_id"], name: "index_atendimentos_on_aberto_por_id"
     t.index ["classificacao_id"], name: "index_atendimentos_on_classificacao_id"
     t.index ["conexao_id"], name: "index_atendimentos_on_conexao_id"
     t.index ["contrato_id"], name: "index_atendimentos_on_contrato_id"
@@ -96,6 +98,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_03_31_175039) do
     t.string "nome"
     t.datetime "created_at", precision: nil, null: false
     t.datetime "updated_at", precision: nil, null: false
+    t.integer "sla_dias"
   end
 
   create_table "conexao_enviar_atributos", force: :cascade do |t|
@@ -201,8 +204,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_03_31_175039) do
 
   create_table "devices", force: :cascade do |t|
     t.string "type", null: false
-    t.string "deviceable_type", null: false
-    t.bigint "deviceable_id", null: false
+    t.string "deviceable_type"
+    t.bigint "deviceable_id"
     t.bigint "equipamento_id"
     t.string "mac"
     t.string "usuario"
@@ -218,6 +221,30 @@ ActiveRecord::Schema[7.2].define(version: 2026_03_31_175039) do
     t.index ["mac"], name: "index_devices_on_mac"
     t.index ["properties"], name: "index_devices_on_properties", using: :gin
     t.index ["type"], name: "index_devices_on_type"
+  end
+
+  create_table "enlace_extremidades", force: :cascade do |t|
+    t.bigint "enlace_id", null: false
+    t.string "infraestrutura_type", null: false
+    t.bigint "infraestrutura_id", null: false
+    t.integer "posicao", null: false
+    t.inet "ip"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["enlace_id", "posicao"], name: "index_enlace_extremidades_on_enlace_id_and_posicao", unique: true
+    t.index ["enlace_id"], name: "index_enlace_extremidades_on_enlace_id"
+    t.index ["infraestrutura_type", "infraestrutura_id"], name: "index_enlace_extremidades_on_infraestrutura"
+  end
+
+  create_table "enlaces", force: :cascade do |t|
+    t.integer "tecnologia", null: false
+    t.string "canal"
+    t.integer "fibra_cor"
+    t.bigint "capacidade_bytes"
+    t.decimal "sinal_normal", precision: 5, scale: 2
+    t.text "observacoes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
   end
 
   create_table "equipamentos", force: :cascade do |t|
@@ -390,9 +417,17 @@ ActiveRecord::Schema[7.2].define(version: 2026_03_31_175039) do
     t.text "encerramento"
     t.datetime "created_at", precision: nil, null: false
     t.datetime "updated_at", precision: nil, null: false
+    t.integer "resultado"
+    t.datetime "agendado_em"
+    t.integer "vezes_reagendada", default: 0, null: false
+    t.bigint "os_origem_id"
+    t.string "infraestrutura_type"
+    t.bigint "infraestrutura_id"
     t.index ["aberto_por_id"], name: "index_os_on_aberto_por_id"
     t.index ["classificacao_id"], name: "index_os_on_classificacao_id"
     t.index ["conexao_id"], name: "index_os_on_conexao_id"
+    t.index ["infraestrutura_type", "infraestrutura_id"], name: "index_os_on_infraestrutura"
+    t.index ["os_origem_id"], name: "index_os_on_os_origem_id"
     t.index ["pessoa_id"], name: "index_os_on_pessoa_id"
     t.index ["responsavel_id"], name: "index_os_on_responsavel_id"
     t.index ["tecnico_1_id"], name: "index_os_on_tecnico_1_id"
@@ -490,6 +525,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_03_31_175039) do
     t.integer "canal_tamanho"
     t.string "equipamento"
     t.inet "ipv6"
+    t.decimal "latitude", precision: 10, scale: 6
+    t.decimal "longitude", precision: 10, scale: 6
     t.index ["servidor_id"], name: "index_pontos_on_servidor_id"
   end
 
@@ -519,6 +556,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_03_31_175039) do
     t.text "framedprotocol"
     t.inet "framedipaddress"
     t.bigint "pessoa_id"
+    t.string "framedipv6address"
+    t.string "delegatedipv6prefix"
     t.index ["acctstarttime", "username"], name: "radacct_start_user_idx"
     t.index ["acctuniqueid"], name: "radacct_active_session_idx", where: "(acctstoptime IS NULL)"
     t.index ["nasipaddress", "acctstarttime"], name: "radacct_bulk_close", where: "(acctstoptime IS NULL)"
@@ -563,6 +602,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_03_31_175039) do
     t.string "versao"
     t.string "equipamento"
     t.inet "ipv6"
+    t.decimal "latitude", precision: 10, scale: 6
+    t.decimal "longitude", precision: 10, scale: 6
   end
 
   create_table "settings", force: :cascade do |t|
@@ -619,6 +660,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_03_31_175039) do
   add_foreign_key "atendimentos", "contratos"
   add_foreign_key "atendimentos", "faturas"
   add_foreign_key "atendimentos", "pessoas"
+  add_foreign_key "atendimentos", "users", column: "aberto_por_id"
   add_foreign_key "atendimentos", "users", column: "responsavel_id"
   add_foreign_key "bairros", "cidades"
   add_foreign_key "cidades", "estados"
@@ -633,6 +675,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_03_31_175039) do
   add_foreign_key "contratos", "planos"
   add_foreign_key "device_backups", "devices"
   add_foreign_key "devices", "equipamentos"
+  add_foreign_key "enlace_extremidades", "enlaces"
   add_foreign_key "excecoes", "contratos"
   add_foreign_key "faturas", "contratos"
   add_foreign_key "faturas", "pagamento_perfis"
@@ -645,6 +688,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_03_31_175039) do
   add_foreign_key "nfcom_notas", "nfcom_notas", column: "nota_substituida_id"
   add_foreign_key "os", "classificacoes"
   add_foreign_key "os", "conexoes"
+  add_foreign_key "os", "os", column: "os_origem_id"
   add_foreign_key "os", "pessoas"
   add_foreign_key "os", "users", column: "aberto_por_id"
   add_foreign_key "os", "users", column: "responsavel_id"

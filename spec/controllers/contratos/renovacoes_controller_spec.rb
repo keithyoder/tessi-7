@@ -57,7 +57,7 @@ RSpec.describe Contratos::RenovacoesController, type: :controller do
         post :create, params: { id: contrato.id }
 
         expect(response).to redirect_to(contrato)
-        expect(flash[:notice]).to eq('O contrato já tem faturas em aberto para todo o prazo.')
+        expect(flash[:notice]).to eq('O contrato já tem faturas a vencer para todo o prazo.')
       end
 
       it 'redireciona com alerta quando ocorre um erro no serviço' do

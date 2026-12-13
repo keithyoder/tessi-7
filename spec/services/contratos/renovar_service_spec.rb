@@ -67,7 +67,7 @@ RSpec.describe Contratos::RenovarService do
         described_class.new(contrato: contrato, meses_por_fatura: 2).call
 
         nova_fatura = contrato.faturas.order(:periodo_inicio).last
-        expect(nova_fatura.periodo_fim).to eq(ultima_fatura.periodo_fim + contrato.prazo_meses.months)
+        expect(nova_fatura.periodo_fim).to eq(ultima_fatura.periodo_fim + 6.months)
       end
 
       it 'respeita o meses_por_fatura ao calcular a quantidade' do
@@ -82,7 +82,35 @@ RSpec.describe Contratos::RenovarService do
       end
     end
 
-    context 'quando as faturas em aberto já cobrem o prazo' do
+    context 'com faturas que ainda vão vencer' do
+      before { contrato }
+
+      def renovar_restando(quantidade)
+        # rubocop:disable-next Rails/SkipsModelValidations
+        contrato.faturas.order(:vencimento).limit(12 - quantidade).update_all(liquidacao: Date.current)
+        described_class.new(contrato: contrato).call
+      end
+
+      it 'gera um prazo inteiro quando resta uma' do
+        expect(renovar_restando(1).size).to eq(12)
+      end
+
+      it 'completa o prazo quando restam duas' do
+        expect(renovar_restando(2).size).to eq(10)
+      end
+
+      it 'completa o prazo quando restam seis' do
+        expect(renovar_restando(6).size).to eq(6)
+      end
+
+      it 'não conta faturas vencidas' do
+        travel_to Date.new(2026, 7, 20)
+
+        expect(described_class.new(contrato: contrato).call.size).to eq(6)
+      end
+    end
+
+    context 'quando as faturas a vencer já cobrem o prazo' do
       it 'não gera novas faturas' do
         contrato
 

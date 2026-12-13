@@ -170,9 +170,9 @@ class Contrato < ApplicationRecord
     end
   end
 
-  # Meses cobertos pelas faturas ainda não pagas nem canceladas
-  def meses_em_aberto
-    faturas.em_aberto.sum { |fatura| meses_cobertos(fatura) }
+  # Meses cobertos pelas faturas em aberto que ainda vão vencer
+  def meses_a_vencer
+    faturas.a_vencer.sum { |fatura| meses_cobertos(fatura) }
   end
 
   def mensalidade

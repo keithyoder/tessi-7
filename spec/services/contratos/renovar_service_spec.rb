@@ -82,7 +82,21 @@ RSpec.describe Contratos::RenovarService do
       end
     end
 
-    context 'quando todas as faturas do prazo já foram geradas' do
+    context 'quando as faturas em aberto já cobrem o prazo' do
+      it 'não gera novas faturas' do
+        contrato
+
+        expect { described_class.new(contrato: contrato).call }.not_to(change { contrato.faturas.count })
+      end
+    end
+
+    context 'quando todas as faturas do prazo já foram pagas' do
+      before do
+        # rubocop:disable Rails/SkipsModelValidations
+        contrato.faturas.update_all(liquidacao: Date.current)
+        # rubocop:enable Rails/SkipsModelValidations
+      end
+
       it 'gera um novo prazo completo de faturas mensais' do
         expect { described_class.new(contrato: contrato).call }.to change { contrato.faturas.count }.by(12)
       end

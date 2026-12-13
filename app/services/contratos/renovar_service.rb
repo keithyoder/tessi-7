@@ -5,6 +5,7 @@ module Contratos
   #
   # Gera faturas para mais `contrato.prazo_meses` meses, a partir do vencimento
   # da última fatura existente, em blocos de `meses_por_fatura` meses.
+  # Não gera nada se as faturas em aberto já cobrem um prazo inteiro.
   #
   # Uso típico:
   #
@@ -27,9 +28,10 @@ module Contratos
 
     # Executa a renovação do contrato
     #
-    # @return [Array<Fatura>] faturas geradas
+    # @return [Array<Fatura>, nil] faturas geradas ou nil se o prazo já está coberto
     def call
       validar_contrato!
+      return if contrato.meses_em_aberto >= contrato.prazo_meses
 
       Faturas::GerarService.call(
         contrato: contrato,

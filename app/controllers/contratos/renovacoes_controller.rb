@@ -20,7 +20,7 @@ module Contratos
         count = faturas_geradas.count
         notice = "#{count} #{'fatura'.pluralize(count)} gerada#{'s' if count > 1} com sucesso."
       else
-        notice = 'Não há meses restantes para renovar o contrato.'
+        notice = 'O contrato já tem faturas em aberto para todo o prazo.'
       end
 
       redirect_to @contrato, notice: notice

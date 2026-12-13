@@ -170,6 +170,11 @@ class Contrato < ApplicationRecord
     end
   end
 
+  # Meses cobertos pelas faturas ainda não pagas nem canceladas
+  def meses_em_aberto
+    faturas.em_aberto.sum { |fatura| meses_cobertos(fatura) }
+  end
+
   def mensalidade
     valor_personalizado || plano.mensalidade
   end
@@ -255,6 +260,10 @@ class Contrato < ApplicationRecord
   # --------------------
   private
 
+  def meses_cobertos(fatura)
+    [((fatura.periodo_fim - fatura.periodo_inicio).to_i / 30.44).round, 1].max
+  end
+
   def gerar_faturas_iniciais
     gerar_parcial_inicial if periodo_inicial_parcial?
 
@@ -317,9 +326,5 @@ class Contrato < ApplicationRecord
 
     # Repõe somente os meses removidos, sem estender o prazo do contrato
     Faturas::GerarService.call(contrato: self, quantidade: removidas.sum { |fatura| meses_cobertos(fatura) })
-  end
-
-  def meses_cobertos(fatura)
-    [((fatura.periodo_fim - fatura.periodo_inicio).to_i / 30.44).round, 1].max
   end
 end

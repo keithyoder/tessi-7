@@ -82,54 +82,16 @@ RSpec.describe Contratos::RenovarService do
       end
     end
 
+    context 'quando todas as faturas do prazo já foram geradas' do
+      it 'gera um novo prazo completo de faturas mensais' do
+        expect { described_class.new(contrato: contrato).call }.to change { contrato.faturas.count }.by(12)
+      end
+    end
+
     context 'quando meses_por_fatura não é informado' do
       it 'usa 1 mês por padrão' do
         service = described_class.new(contrato: contrato, meses_por_fatura: nil)
         expect(service.meses_por_fatura).to eq(1)
-      end
-    end
-
-    context 'quando não restam meses para gerar faturas' do
-      let(:contrato) do
-        any_contrato(
-          pessoa: any_pessoa_fisica,
-          plano: plano,
-          adesao: Date.new(2026, 1, 9),
-          prazo_meses: 1,
-          valor_personalizado: 150.0,
-          parcelas_instalacao: 0,
-          primeiro_vencimento: Date.new(2026, 2, 10),
-          dia_vencimento: 10,
-          pagamento_perfil: any_pagamento_perfil,
-          cancelamento: nil
-        )
-      end
-
-      # Force contrato creation before any spy is installed
-      before { contrato }
-
-      it 'não chama o GerarService' do
-        spy_service = class_spy(Faturas::GerarService)
-        stub_const('Faturas::GerarService', spy_service)
-
-        described_class.new(contrato: contrato).call
-
-        expect(spy_service).not_to have_received(:call)
-      end
-
-      it 'retorna nil' do
-        result = described_class.new(contrato: contrato).call
-        expect(result).to be_nil
-      end
-    end
-
-    context 'para cálculo de months_between' do
-      it 'retorna meses corretos entre duas datas' do
-        service = described_class.new(contrato: contrato)
-        inicio = Date.new(2026, 1, 15)
-        fim = Date.new(2026, 4, 14)
-
-        expect(service.send(:months_between, inicio, fim)).to eq(2)
       end
     end
   end

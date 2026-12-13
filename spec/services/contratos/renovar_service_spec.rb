@@ -92,9 +92,8 @@ RSpec.describe Contratos::RenovarService do
 
     context 'quando todas as faturas do prazo já foram pagas' do
       before do
-        # rubocop:disable Rails/SkipsModelValidations
+        # rubocop:disable-next Rails/SkipsModelValidations
         contrato.faturas.update_all(liquidacao: Date.current)
-        # rubocop:enable Rails/SkipsModelValidations
       end
 
       it 'gera um novo prazo completo de faturas mensais' do

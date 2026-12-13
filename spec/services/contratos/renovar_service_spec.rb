@@ -67,7 +67,7 @@ RSpec.describe Contratos::RenovarService do
         described_class.new(contrato: contrato, meses_por_fatura: 2).call
 
         nova_fatura = contrato.faturas.order(:periodo_inicio).last
-        expect(nova_fatura.periodo_fim).to eq(ultima_fatura.periodo_fim + contrato.prazo_meses.months)
+        expect(nova_fatura.periodo_fim).to eq(ultima_fatura.periodo_fim + 6.months)
       end
 
       it 'respeita o meses_por_fatura ao calcular a quantidade' do
@@ -82,54 +82,57 @@ RSpec.describe Contratos::RenovarService do
       end
     end
 
+    context 'com faturas que ainda vão vencer' do
+      before { contrato }
+
+      def renovar_restando(quantidade)
+        # rubocop:disable-next Rails/SkipsModelValidations
+        contrato.faturas.order(:vencimento).limit(12 - quantidade).update_all(liquidacao: Date.current)
+        described_class.new(contrato: contrato).call
+      end
+
+      it 'gera um prazo inteiro quando resta uma' do
+        expect(renovar_restando(1).size).to eq(12)
+      end
+
+      it 'completa o prazo quando restam duas' do
+        expect(renovar_restando(2).size).to eq(10)
+      end
+
+      it 'completa o prazo quando restam seis' do
+        expect(renovar_restando(6).size).to eq(6)
+      end
+
+      it 'não conta faturas vencidas' do
+        travel_to Date.new(2026, 7, 20)
+
+        expect(described_class.new(contrato: contrato).call.size).to eq(6)
+      end
+    end
+
+    context 'quando as faturas a vencer já cobrem o prazo' do
+      it 'não gera novas faturas' do
+        contrato
+
+        expect { described_class.new(contrato: contrato).call }.not_to(change { contrato.faturas.count })
+      end
+    end
+
+    context 'quando todas as faturas do prazo já foram pagas' do
+      before do
+        # rubocop:disable-next Rails/SkipsModelValidations
+        contrato.faturas.update_all(liquidacao: Date.current)
+      end
+
+      it 'gera um novo prazo completo de faturas mensais' do
+        expect { described_class.new(contrato: contrato).call }.to change { contrato.faturas.count }.by(12)
+      end
+    end
+
     context 'quando meses_por_fatura não é informado' do
       it 'usa 1 mês por padrão' do
         service = described_class.new(contrato: contrato, meses_por_fatura: nil)
         expect(service.meses_por_fatura).to eq(1)
-      end
-    end
-
-    context 'quando não restam meses para gerar faturas' do
-      let(:contrato) do
-        any_contrato(
-          pessoa: any_pessoa_fisica,
-          plano: plano,
-          adesao: Date.new(2026, 1, 9),
-          prazo_meses: 1,
-          valor_personalizado: 150.0,
-          parcelas_instalacao: 0,
-          primeiro_vencimento: Date.new(2026, 2, 10),
-          dia_vencimento: 10,
-          pagamento_perfil: any_pagamento_perfil,
-          cancelamento: nil
-        )
-      end
-
-      # Force contrato creation before any spy is installed
-      before { contrato }
-
-      it 'não chama o GerarService' do
-        spy_service = class_spy(Faturas::GerarService)
-        stub_const('Faturas::GerarService', spy_service)
-
-        described_class.new(contrato: contrato).call
-
-        expect(spy_service).not_to have_received(:call)
-      end
-
-      it 'retorna nil' do
-        result = described_class.new(contrato: contrato).call
-        expect(result).to be_nil
-      end
-    end
-
-    context 'para cálculo de months_between' do
-      it 'retorna meses corretos entre duas datas' do
-        service = described_class.new(contrato: contrato)
-        inicio = Date.new(2026, 1, 15)
-        fim = Date.new(2026, 4, 14)
-
-        expect(service.send(:months_between, inicio, fim)).to eq(2)
       end
     end
   end

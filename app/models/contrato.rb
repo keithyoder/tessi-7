@@ -170,6 +170,11 @@ class Contrato < ApplicationRecord
     end
   end
 
+  # Meses cobertos pelas faturas em aberto que ainda vão vencer
+  def meses_a_vencer
+    faturas.a_vencer.sum { |fatura| meses_cobertos(fatura) }
+  end
+
   def mensalidade
     valor_personalizado || plano.mensalidade
   end
@@ -255,6 +260,10 @@ class Contrato < ApplicationRecord
   # --------------------
   private
 
+  def meses_cobertos(fatura)
+    [((fatura.periodo_fim - fatura.periodo_inicio).to_i / 30.44).round, 1].max
+  end
+
   def gerar_faturas_iniciais
     gerar_parcial_inicial if periodo_inicial_parcial?
 
@@ -282,7 +291,7 @@ class Contrato < ApplicationRecord
       valor: valor,
       valor_original: valor,
       parcela: 1,
-      nossonumero: pagamento_perfil.proximo_nosso_numero.to_s,
+      nossonumero: (pagamento_perfil.proximo_nosso_numero + 1).to_s,
       pagamento_perfil: pagamento_perfil
     )
   end
@@ -296,6 +305,9 @@ class Contrato < ApplicationRecord
 
   def after_save
     verificar_cancelamento if saved_change_to_cancelamento?
+    # Na criação as faturas já são geradas por gerar_faturas_iniciais
+    return if previously_new_record?
+
     alterar_forma_pagamento if saved_change_to_pagamento_perfil_id? || saved_change_to_dia_vencimento?
   end
 
@@ -309,7 +321,10 @@ class Contrato < ApplicationRecord
   end
 
   def alterar_forma_pagamento
-    faturas.a_vencer.nao_registradas.each(&:destroy)
-    Contratos::RenovarService.new(contrato: self).call
+    removidas = faturas.a_vencer.nao_registradas.to_a.each(&:destroy)
+    return if removidas.empty?
+
+    # Repõe somente os meses removidos, sem estender o prazo do contrato
+    Faturas::GerarService.call(contrato: self, quantidade: removidas.sum { |fatura| meses_cobertos(fatura) })
   end
 end

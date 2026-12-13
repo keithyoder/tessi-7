@@ -51,13 +51,13 @@ RSpec.describe Contratos::RenovacoesController, type: :controller do
           .with(hash_including(contrato: contrato, responsavel: responsavel_padrao))
       end
 
-      it 'redireciona com aviso quando não há meses restantes' do
+      it 'redireciona com aviso quando o prazo já está coberto' do
         allow(service).to receive(:call).and_return([])
 
         post :create, params: { id: contrato.id }
 
         expect(response).to redirect_to(contrato)
-        expect(flash[:notice]).to eq('Não há meses restantes para renovar o contrato.')
+        expect(flash[:notice]).to eq('O contrato já tem faturas a vencer para todo o prazo.')
       end
 
       it 'redireciona com alerta quando ocorre um erro no serviço' do

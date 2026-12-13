@@ -89,7 +89,10 @@ module Contratos
         meses_por_fatura: meses_por_fatura
       ).call
 
-      return if faturas_geradas.blank?
+      if faturas_geradas.blank?
+        @ignorados << contrato.pessoa.nome
+        return
+      end
 
       Contratos::AbrirAtendimentoRenovacaoService.call(
         contrato: contrato,

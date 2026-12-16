@@ -31,6 +31,29 @@ RSpec.describe Contrato do
     end
   end
 
+  context 'com instalação parcelada' do
+    before { contrato_parcelado }
+
+    let(:contrato_parcelado) do
+      any_contrato(
+        pessoa: any_pessoa_fisica, plano: any_plano(mensalidade: 100.0), adesao: Date.new(2026, 1, 25),
+        prazo_meses: 12, primeiro_vencimento: Date.new(2026, 2, 10), dia_vencimento: 10,
+        pagamento_perfil: any_pagamento_perfil, parcelas_instalacao: 4, valor_instalacao: 400.0,
+        valor_personalizado: nil, cancelamento: nil
+      )
+    end
+
+    let(:valores) { contrato_parcelado.faturas.order(:vencimento).map { |fatura| fatura.valor.to_f } }
+
+    it 'soma a parcela inteira à primeira fatura proporcional' do
+      expect(valores.first).to eq(148.39)
+    end
+
+    it 'cobra as parcelas somente nas primeiras faturas' do
+      expect(valores.drop(1)).to eq(([200.0] * 3) + ([100.0] * 8))
+    end
+  end
+
   context 'quando muda o dia de vencimento' do
     it 'repõe apenas as faturas removidas' do
       contrato

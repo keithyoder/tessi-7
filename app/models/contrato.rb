@@ -179,6 +179,13 @@ class Contrato < ApplicationRecord
     valor_personalizado || plano.mensalidade
   end
 
+  # Valor da instalação a somar na fatura de número `parcela`
+  def valor_parcela_instalacao(parcela)
+    return 0 if parcela > parcelas_instalacao.to_i
+
+    (valor_instalacao / parcelas_instalacao).round(2)
+  end
+
   def mensalidade_com_desconto
     mensalidade - plano.desconto
   end
@@ -281,7 +288,8 @@ class Contrato < ApplicationRecord
   def gerar_parcial_inicial
     inicio = adesao + 1.day
     fracao = Faturas::PeriodoUtilizado.call(inicio: inicio, fim: primeiro_vencimento)
-    valor  = (mensalidade * fracao).round(2)
+    # A instalação não é proporcional: a parcela entra inteira
+    valor  = (mensalidade * fracao).round(2) + valor_parcela_instalacao(1)
 
     faturas.create!(
       periodo_inicio: inicio,

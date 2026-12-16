@@ -104,7 +104,7 @@ module Faturas
       end
 
       valor = aplicar_desconto(valor)
-      valor += parcela_instalacao(@parcela_atual)
+      valor += contrato.valor_parcela_instalacao(@parcela_atual)
 
       fatura = contrato.faturas.create!(
         periodo_inicio: inicio,
@@ -131,21 +131,6 @@ module Faturas
 
       desconto = (valor * desconto_percentual / 100.0).round(2)
       valor - desconto
-    end
-
-    # ----------------------------------------------------------------------
-    # Instalação
-    # ----------------------------------------------------------------------
-
-    def parcela_instalacao(parcela)
-      return 0 unless aplica_instalacao?(parcela)
-
-      (contrato.valor_instalacao / contrato.parcelas_instalacao).round(2)
-    end
-
-    def aplica_instalacao?(parcela)
-      contrato.parcelas_instalacao.to_i.positive? &&
-        parcela <= contrato.parcelas_instalacao
     end
 
     # ----------------------------------------------------------------------

@@ -131,6 +131,7 @@ gem 'tzinfo-data', platforms: %i[windows jruby]
 # ------------------------------------------------------------
 group :development do
   gem 'capistrano'
+  gem 'ed25519', '>= 1.2', '< 2.0'
   gem 'capistrano-passenger'
   gem 'capistrano-rails'
   gem 'capistrano-rbenv'

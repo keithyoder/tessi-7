@@ -215,6 +215,7 @@ GEM
       dotenv (= 3.2.0)
       railties (>= 6.1)
     drb (2.3.0)
+    ed25519 (1.4.0)
     erb (6.1.0)
     erubi (1.13.1)
     et-orbi (1.4.2)
@@ -656,6 +657,7 @@ DEPENDENCIES
   devise
   diffy
   dotenv-rails
+  ed25519 (>= 1.2, < 2.0)
   extensobr
   factory_bot_rails
   faker (~> 3.0)

@@ -35,7 +35,11 @@
         .col-12.col-sm-6.col-md-3
           = f.input :snmp_porta, label: 'Porta SNMP', input_html: { placeholder: '161' }
         .col-12.col-sm-6.col-md-3
-          = f.input :radius_secret, as: :password, label: 'Secret Radius', input_html: { autocomplete: 'new-password' }
+          - secret_definido = f.object.persisted? && f.object.radius_secret.present?
+          = f.input :radius_secret, as: :password, label: 'Secret Radius',
+            hint: (secret_definido ? 'Definido. Deixe em branco para manter o atual.' : false),
+            input_html: { autocomplete: 'new-password',
+                          placeholder: (secret_definido ? 'deixe em branco para manter o atual' : nil) }
         .col-12.col-sm-6.col-md-3
           = f.input :radius_porta, label: 'Porta Radius', input_html: { placeholder: '1812' }
 

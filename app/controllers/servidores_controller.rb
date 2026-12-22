@@ -142,11 +142,15 @@ class ServidoresController < ApplicationController
   end
 
   # Never trust parameters from the scary internet, only allow the white list through.
+  # O campo de secret é do tipo senha e nunca vem preenchido: em branco na
+  # edição significa manter o valor atual.
   def servidor_params
-    params.require(:servidor).permit(
+    permitidos = params.require(:servidor).permit(
       :nome, :ip, :usuario, :senha, :api_porta, :ssh_porta, :snmp_porta,
       :snmp_comunidade, :radius_porta, :radius_secret, :ativo,
       :latitude, :longitude
     )
+    permitidos.delete(:radius_secret) if action_name == 'update' && permitidos[:radius_secret].blank?
+    permitidos
   end
 end

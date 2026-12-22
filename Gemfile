@@ -113,7 +113,7 @@ gem 'jbuilder'
 gem 'matrix'
 gem 'nokogiri', force_ruby_platform: true
 gem 'rubyzip', require: 'zip'
-gem 'strscan', '~> 3.0.9'
+gem 'strscan', '~> 3.2'
 
 # ------------------------------------------------------------
 # Telephony / VoIP

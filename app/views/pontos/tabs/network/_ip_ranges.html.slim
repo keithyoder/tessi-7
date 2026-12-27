@@ -11,13 +11,11 @@
     - if redes.any?
       .list-group.list-group-flush
         - redes.each do |rede|
-          / Preload data to avoid multiple queries
-          - total_ips = rede.ips_quantidade
-          - conexoes = rede.conexoes.to_a  # Convert to array once
-          - used_ips = conexoes.count
-          - available_ips = total_ips - used_ips  # Simple subtraction instead of loading all IPs
-          - usage_percent = total_ips > 0 ? ((used_ips.to_f / total_ips) * 100).round(1) : 0
-          
+          - total = rede.capacidade
+          - em_uso = rede.ocupados(rede.conexoes.to_a)
+          - livres = total - em_uso
+          - usage_percent = rede.percentual_ocupado(em_uso)
+
           .list-group-item.px-0.border-0.mb-3
             .d-flex.justify-content-between.align-items-start.mb-2
               div
@@ -30,11 +28,11 @@
             / Usage Bar
             .mb-2
               .d-flex.justify-content-between.align-items-center.mb-1
-                .small.text-muted Utilização
+                .small.text-muted = "Utilização (#{rede.unidade})"
                 .small.fw-medium
-                  span class="text-#{color}" = used_ips
+                  span class="text-#{color}" = em_uso
                   span.text-muted  / 
-                  = total_ips
+                  = total
                   span.text-muted.ms-1 = "(#{usage_percent}%)"
               
               .progress style="height: 8px;"
@@ -45,15 +43,15 @@
               .col-4
                 .bg-light.rounded.p-2
                   .text-muted.small Total
-                  .fw-bold = total_ips
+                  .fw-bold = total
               .col-4
                 .bg-success.bg-opacity-10.rounded.p-2
                   .text-success.small Livres
-                  .fw-bold.text-success = available_ips
+                  .fw-bold.text-success = livres
               .col-4 class="bg-#{color}-opacity-10"
                 .rounded.p-2
                   .small class="text-#{color}" Em Uso
-                  .fw-bold class="text-#{color}" = used_ips
+                  .fw-bold class="text-#{color}" = em_uso
     - else
       .text-center.text-muted.py-3
         i.bi.bi-inbox.fs-1.d-block.mb-3.opacity-50

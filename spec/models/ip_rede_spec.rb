@@ -334,6 +334,47 @@ RSpec.describe IpRede do
     end
   end
 
+  describe 'ocupação de faixas IPv6 em blocos /56' do
+    let(:ip_rede) { create(:ip_rede, ponto: ponto, rede: '2001:db8::/48') }
+
+    before do
+      create(:conexao, ponto: ponto, ipv6: '2001:db8:0:100::/56')
+      create(:conexao, ponto: ponto, ipv6: '2001:db8:0:101::1')
+      create(:conexao, ponto: ponto, ipv6: '2001:db8:0:200::/56')
+      create(:conexao, ponto: ponto, ipv6: '2001:db9::/56')
+    end
+
+    it 'calcula a capacidade em blocos' do
+      expect(ip_rede.capacidade).to eq(256)
+    end
+
+    it 'conta cada bloco ocupado uma única vez' do
+      expect(ip_rede.ocupados).to eq(2)
+    end
+
+    it 'retorna a mesma contagem no scope da listagem' do
+      expect(described_class.where(id: ip_rede.id).with_ocupados_count.first.ocupados_count).to eq(2)
+    end
+
+    it 'exclui os blocos ocupados dos disponíveis' do
+      expect(ip_rede.blocos_ipv6_disponiveis.size).to eq(254)
+    end
+
+    it 'conta o bloco quando a faixa é o próprio /56' do
+      faixa = create(:ip_rede, ponto: ponto, rede: '2001:db9::/56')
+
+      expect(faixa.ocupados).to eq(1)
+      expect(faixa.blocos_ipv6_disponiveis).to be_empty
+    end
+
+    it 'não tem capacidade quando a faixa é menor que um bloco' do
+      faixa = build(:ip_rede, ponto: ponto, rede: '2001:dba::/64')
+
+      expect(faixa.capacidade).to eq(0)
+      expect(faixa.percentual_ocupado(0)).to eq(0.0)
+    end
+  end
+
   describe 'aliases para compatibilidade retroativa' do
     let(:ip_rede) { create(:ip_rede, ponto: ponto, rede: '10.0.1.0/24') }
 

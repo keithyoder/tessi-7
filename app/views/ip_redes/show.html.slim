@@ -1,3 +1,6 @@
+- ocupados = @ip_rede.ocupados(@conexoes)
+- percentual = @ip_rede.percentual_ocupado(ocupados)
+
 .container-fluid.py-4
   / Header with breadcrumb
   .row.mb-3
@@ -38,13 +41,18 @@
                 code.text-primary = @ip_rede.cidr
             
             .col-md-4
-              label.text-muted.small.mb-1 Máscara de Sub-rede
-              .fw-semibold.fs-5
-                code = @ip_rede.rede&.netmask
+              - if @ip_rede.ipv6?
+                label.text-muted.small.mb-1 Bloco por Cliente
+                .fw-semibold.fs-5
+                  code = "/#{IpRede::BLOCO_IPV6_PADRAO}"
+              - else
+                label.text-muted.small.mb-1 Máscara de Sub-rede
+                .fw-semibold.fs-5
+                  code = @ip_rede.rede&.netmask
             
             .col-md-4
-              label.text-muted.small.mb-1 Total de IPs
-              .fw-semibold.fs-5 = @ip_rede.quantidade_ips
+              label.text-muted.small.mb-1 = "Total de #{@ip_rede.unidade}"
+              .fw-semibold.fs-5 = @ip_rede.capacidade
             
             .col-md-12
               label.text-muted.small.mb-1 Faixa de IPs Disponíveis
@@ -61,23 +69,23 @@
           
           .d-flex.align-items-center.justify-content-between.mb-3
             div
-              .h3.mb-0.fw-bold = @conexoes.size
-              small.opacity-75 IPs em uso
+              .h3.mb-0.fw-bold = ocupados
+              small.opacity-75 = "#{@ip_rede.unidade} em uso"
             div.text-end
-              .h3.mb-0.fw-bold = @ip_rede.quantidade_ips
-              small.opacity-75 Total
-          
+              .h3.mb-0.fw-bold = @ip_rede.capacidade - ocupados
+              small.opacity-75 Livres
+
           .progress.bg-white.bg-opacity-25[style="height: 6px"]
             .progress-bar.bg-white[
               role="progressbar"
-              style="width: #{(@conexoes.size.to_f / @ip_rede.quantidade_ips * 100).round(2)}%"
-              aria-valuenow="#{@conexoes.size}"
+              style="width: #{percentual}%"
+              aria-valuenow="#{ocupados}"
               aria-valuemin="0"
-              aria-valuemax="#{@ip_rede.quantidade_ips}"
+              aria-valuemax="#{@ip_rede.capacidade}"
             ]
-          
+
           .text-center.mt-3
-            .h4.mb-0 = "#{(@conexoes.size.to_f / @ip_rede.quantidade_ips * 100).round(1)}%"
+            .h4.mb-0 = "#{percentual}%"
 
   / Connections table
   .row
@@ -96,7 +104,7 @@
             table.table.table-hover.align-middle.mb-0
               thead.bg-light
                 tr
-                  th.px-4 Endereço IP
+                  th.px-4 = @ip_rede.ipv6? ? 'Bloco IPv6' : 'Endereço IP'
                   th Cliente
                   th Plano
                   th MAC Address
@@ -106,7 +114,7 @@
                 - @conexoes.each do |conexao|
                   tr
                     td.px-4
-                      code.fs-6.fw-semibold.text-primary = conexao.ip
+                      code.fs-6.fw-semibold.text-primary = @ip_rede.ipv6? ? "#{conexao.ipv6}/#{conexao.ipv6.prefix}" : conexao.ip
                     td
                       = link_to conexao.pessoa, class: 'text-decoration-none' do
                         .fw-medium = conexao.pessoa.nome

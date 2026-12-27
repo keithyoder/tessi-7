@@ -122,7 +122,7 @@ RSpec.describe IpRedesController, type: :controller do
         get :index
 
         ip_redes = controller.instance_variable_get(:@ip_redes)
-        expect(ip_redes.first).to respond_to(:conexoes_count)
+        expect(ip_redes.first).to respond_to(:ocupados_count)
       end
 
       context 'com busca ransack' do
@@ -146,18 +146,43 @@ RSpec.describe IpRedesController, type: :controller do
         it 'pagina os resultados' do
           get :index
 
-          ip_redes = controller.instance_variable_get(:@ip_redes)
-          expect(ip_redes).to respond_to(:current_page)
-          expect(ip_redes.to_a.count).to be <= 25
+          expect(controller.instance_variable_get(:@pagy).count).to eq(15)
+          expect(controller.instance_variable_get(:@ip_redes).to_a.size).to eq(12)
         end
 
         it 'aceita parâmetro de página' do
           get :index, params: { page: 2 }
 
-          ip_redes = controller.instance_variable_get(:@ip_redes)
           expect(response).to have_http_status(:ok)
-          expect(ip_redes.current_page).to eq(2)
+          expect(controller.instance_variable_get(:@pagy).page).to eq(2)
+          expect(controller.instance_variable_get(:@ip_redes).to_a.size).to eq(3)
         end
+      end
+
+      it 'filtra por família' do
+        v4 = create(:ip_rede, rede: '172.21.0.0/24')
+        v6 = create(:ip_rede, rede: '2001:db8:1::/48')
+
+        get :index, params: { q: { familia_eq: '6' } }
+        expect(controller.instance_variable_get(:@ip_redes).to_a).to eq([v6])
+
+        get :index, params: { q: { familia_eq: '4' } }
+        expect(controller.instance_variable_get(:@ip_redes).to_a).to eq([v4])
+      end
+
+      it 'preenche o ponto informado em uma rede nova' do
+        get :new, params: { ponto_id: ponto.id }
+
+        expect(controller.instance_variable_get(:@ip_rede).ponto).to eq(ponto)
+      end
+
+      it 'filtra pelo ponto' do
+        outra = create(:ip_rede, rede: '172.20.0.0/24')
+        ip_rede
+
+        get :index, params: { q: { ponto_id_eq: outra.ponto_id } }
+
+        expect(controller.instance_variable_get(:@ip_redes).to_a).to eq([outra])
       end
     end
 

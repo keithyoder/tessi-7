@@ -5,26 +5,24 @@ class IpRedesController < ApplicationController
 
   # GET /ip_redes
   def index
-    @q = IpRede.ransack(params[:q])
+    @search_params = params.fetch(:q, {}).permit(:ponto_nome_or_rede_string_cont, :ponto_id_eq, :familia_eq).to_h
+    @q = IpRede.accessible_by(current_ability).ransack(params[:q])
 
-    @ip_redes = @q.result
-      .includes(:ponto)
-      .order(:rede)
-      .with_conexoes_count
-      .page(params[:page])
+    @pagy, @ip_redes = pagy(@q.result.includes(:ponto).order(:rede).with_ocupados_count, limit: 12)
   end
 
   # GET /ip_redes/1
   def show
     @ip_rede = IpRede.find(params[:id])
-    @conexoes = @ip_rede.ponto.conexoes
-      .rede_ip(@ip_rede.cidr)
+    @conexoes = @ip_rede.conexoes
       .includes(:pessoa, :plano)
-      .order(:ip)
+      .order(@ip_rede.ipv6? ? :ipv6 : :ip)
   end
 
   # GET /ip_redes/new
-  def new; end
+  def new
+    @ip_rede.ponto_id = params[:ponto_id]
+  end
 
   # GET /ip_redes/1/edit
   def edit; end

@@ -4,9 +4,9 @@
   .form-inputs
     .row
       .col
-        = f.association :ponto, collection: Ponto.ativo.order(:nome), label_method: :nome
+        = f.association :ponto, collection: Ponto.where(id: Ponto.ativo).or(Ponto.where(id: f.object.ponto_id)).order(:nome), label_method: :nome
       .col
-        = f.input :rede, as: :string
+        = f.input :rede, as: :string, input_html: { placeholder: params[:ipv6] ? '2001:db8::/48' : '192.168.0.0/24' }
       .col
         = f.input :subnet
     .actions

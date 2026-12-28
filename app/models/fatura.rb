@@ -81,11 +81,11 @@ class Fatura < ApplicationRecord # rubocop:disable Metrics/ClassLength
   paginates_per 18
   scope :pagas, -> { where.not(liquidacao: nil) }
   scope :em_aberto, -> { where(liquidacao: nil, cancelamento: nil) }
-  scope :inadimplentes, -> { where(vencimento: ...5.days.ago).em_aberto }
-  scope :suspensos, -> { where(vencimento: ...15.days.ago).em_aberto }
+  scope :inadimplentes, -> { where(vencimento: ...(Date.current - 5)).em_aberto }
+  scope :suspensos, -> { where(vencimento: ...(Date.current - 15)).em_aberto }
   scope :registradas, -> { where.not(registro: nil) }
   scope :nao_registradas, -> { where(registro: nil) }
-  scope :vencidas, -> { where(vencimento: ...1.day.ago).em_aberto }
+  scope :vencidas, -> { where(vencimento: ...(Date.current - 1)).em_aberto }
   scope :a_vencer, -> { where('vencimento > ?', Time.zone.today).em_aberto }
   scope :sem_nota, lambda {
     left_joins(:nf21).joins(:contrato).where('contratos.emite_nf').group('faturas.id').having('count(nf21s.*) = 0')

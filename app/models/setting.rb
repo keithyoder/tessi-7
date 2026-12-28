@@ -28,6 +28,10 @@ class Setting < RailsSettings::Base
   field :juros, default: 0.1, type: :decimal
   field :multa, default: 0.2, type: :decimal
 
+  # Pagamentos confirmados exigidos pela suspensão agendada (ver Faturas::ConfirmacaoBancaria)
+  field :suspensao_minimo_hoje, default: Faturas::ConfirmacaoBancaria::MINIMO_HOJE, type: :integer
+  field :suspensao_minimo_ontem, default: Faturas::ConfirmacaoBancaria::MINIMO_ONTEM, type: :integer
+
   # field :default_locale, default: "en", type: :string
   # field :confirmable_enable, default: "0", type: :boolean
   # field :admin_emails, default: "admin@rubyonrails.org", type: :array

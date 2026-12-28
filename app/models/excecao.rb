@@ -23,12 +23,8 @@
 class Excecao < ApplicationRecord
   belongs_to :contrato
   enum :tipo, { Bloqueio: 1, Desbloqueio: 2 }
-  scope :validas_para_desbloqueio, lambda {
-    where(tipo: :Desbloqueio)
-    where("? BETWEEN DATE_TRUNC('day', created_at) and valido_ate", Date.today)
-  }
-  scope :validas_para_bloqueio, lambda {
-    where(tipo: :Bloqueio)
-    where("? BETWEEN DATE_TRUNC('day', created_at) and valido_ate", Date.today)
-  }
+  # Vale do momento em que é criada até o fim do dia `valido_ate`, no calendário de Brasília
+  scope :vigentes, -> { where(valido_ate: Date.current..) }
+  scope :validas_para_desbloqueio, -> { vigentes.where(tipo: :Desbloqueio) }
+  scope :validas_para_bloqueio, -> { vigentes.where(tipo: :Bloqueio) }
 end

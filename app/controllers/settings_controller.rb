@@ -14,6 +14,9 @@ class SettingsController < ApplicationController
   private
 
   def setting_params
-    params.require(:setting).permit(:razao_social, :cnpj, :juros, :multa, :ie, :telefone, :site)
+    campos = %i[razao_social cnpj juros multa ie telefone site]
+    campos += %i[suspensao_minimo_hoje suspensao_minimo_ontem] if current_user.admin?
+
+    params.require(:setting).permit(campos)
   end
 end

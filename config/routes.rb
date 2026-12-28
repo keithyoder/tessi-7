@@ -133,8 +133,10 @@ Rails.application.routes.draw do # rubocop:disable Metrics/BlockLength
   resources :excecoes
 
   # SAC
+  get 'sac', to: 'sac#suspensao'
   get 'sac/inadimplencia'
   get 'sac/suspensao'
+  post 'sac/liberar'
 
   # Viability
   resources :viablidades, only: %i[new create show]

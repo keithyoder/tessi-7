@@ -1,8 +1,12 @@
-- if @conexao
-  p Olá #{@primeiro_nome}, tudo bem?
-
-  - if @vencimento
-    p Não identificamos o pagamento do dia #{l(@vencimento)}.
-  p Sua conexão está suspensa. Por favor entrar em contato pelo telefone ou WhatsApp 87 99921-1228.
-- else
+- if @situacao.estado == :nao_identificada
   = render 'nao_identificada'
+- else
+  .coluna-aviso
+    = render 'aviso', situacao: @situacao
+    - if @situacao.pode_liberar?
+      = render 'liberar', situacao: @situacao, confirmando: @confirmando
+    = render 'contato'
+  - if @situacao.faturas.any?
+    .coluna-faturas
+      - @situacao.faturas.each_with_index do |fatura, indice|
+        = render 'fatura', fatura: fatura, primeira: indice.zero?

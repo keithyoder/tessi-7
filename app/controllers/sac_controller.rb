@@ -1,14 +1,21 @@
 # frozen_string_literal: true
 
 # Páginas públicas mostradas ao cliente. A conexão é identificada somente pelo
-# endereço de origem da requisição (REMOTE_ADDR).
+# endereço de origem da requisição (REMOTE_ADDR); nenhum parâmetro escolhe
+# cliente, contrato ou fatura.
 class SacController < ApplicationController
   layout 'sac'
 
   skip_before_action :authenticate_user!
   skip_authorization_check
   before_action :nao_armazenar_nem_indexar
-  before_action :set_conexao
+  before_action :set_situacao
+
+  # Página expirada ou pedido forjado: volta à página, sem liberar
+  rescue_from ActionController::InvalidAuthenticityToken do
+    nao_armazenar_nem_indexar
+    redirect_to sac_path, status: :see_other
+  end
 
   def inadimplencia
     @vencimento = primeira_fatura_vencida
@@ -16,7 +23,12 @@ class SacController < ApplicationController
   end
 
   def suspensao
-    @vencimento = primeira_fatura_vencida
+    @confirmando = params[:confirmar].present? && @situacao.pode_liberar?
+  end
+
+  def liberar
+    Sac::LiberarService.call(@conexao)
+    redirect_to sac_path, status: :see_other
   end
 
   private
@@ -34,8 +46,8 @@ class SacController < ApplicationController
     response.headers['X-Robots-Tag'] = 'noindex, nofollow'
   end
 
-  def set_conexao
+  def set_situacao
     @conexao = Conexoes::IdentificarPorEnderecoService.call(request.remote_addr)
-    @primeiro_nome = @conexao&.pessoa&.nome.to_s[/[^[:space:]]+/]
+    @situacao = Sac::Situacao.new(@conexao)
   end
 end

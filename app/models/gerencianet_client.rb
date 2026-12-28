@@ -214,24 +214,7 @@ class GerencianetClient # rubocop:disable Metrics/ClassLength
     end
 
     if notificacao.pago # || notificacao.identificado
-      valor_pago = notificacao.pago['value'] / 100.0
-      desconto = (valor_pago - notificacao.fatura.valor if valor_pago < notificacao.fatura.valor) || 0
-      juros = (valor_pago - notificacao.fatura.valor if valor_pago > notificacao.fatura.valor) || 0
-      perfil = PagamentoPerfil.find_by(banco: 364)
-
-      retorno = Retorno.create(
-        pagamento_perfil: perfil,
-        data: evento.created_at.to_date,
-        sequencia: evento.id
-      )
-      notificacao.fatura.update(
-        liquidacao: notificacao.pago['received_by_bank_at'] || notificacao.pago['created_at'],
-        valor_liquidacao: valor_pago,
-        desconto_concedido: desconto,
-        juros_recebidos: juros,
-        meio_liquidacao: :RetornoBancario,
-        retorno_id: retorno.id
-      )
+      registrar_pagamento(evento, notificacao)
     elsif notificacao.baixado
       return if notificacao.fatura.baixa.present?
 
@@ -263,6 +246,32 @@ class GerencianetClient # rubocop:disable Metrics/ClassLength
     end
     evento.update(processed_at: DateTime.now)
   end
+
+  def self.registrar_pagamento(evento, notificacao)
+    # Nova notificação de um pagamento já registrado não troca o retorno: a suspensão
+    # agendada conta os retornos do dia como prova de que os bancos confirmaram pagamentos
+    return if notificacao.fatura.liquidacao.present? && notificacao.fatura.retorno_id.present?
+
+    valor_pago = notificacao.pago['value'] / 100.0
+    desconto = (valor_pago - notificacao.fatura.valor if valor_pago < notificacao.fatura.valor) || 0
+    juros = (valor_pago - notificacao.fatura.valor if valor_pago > notificacao.fatura.valor) || 0
+    perfil = PagamentoPerfil.find_by(banco: 364)
+
+    retorno = Retorno.create(
+      pagamento_perfil: perfil,
+      data: evento.created_at.to_date,
+      sequencia: evento.id
+    )
+    notificacao.fatura.update(
+      liquidacao: notificacao.pago['received_by_bank_at'] || notificacao.pago['created_at'],
+      valor_liquidacao: valor_pago,
+      desconto_concedido: desconto,
+      juros_recebidos: juros,
+      meio_liquidacao: :RetornoBancario,
+      retorno_id: retorno.id
+    )
+  end
+  private_class_method :registrar_pagamento
 
   def self.alterar_vencimento(fatura)
     return unless fatura.pagamento_perfil.banco == 364 && fatura.pix.blank?

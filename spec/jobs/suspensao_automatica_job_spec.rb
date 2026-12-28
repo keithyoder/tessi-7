@@ -17,6 +17,21 @@ RSpec.describe SuspensaoAutomaticaJob do
     expect(conexao.reload.bloqueado).to be(true)
   end
 
+  it 'para na virada do dia' do
+    viajar_para('2026-03-13 23:59')
+    primeiro = conexao_para(devedor, bloqueado: false)
+    segundo = conexao_para(devedor, bloqueado: false)
+    # A primeira desconexão demora até depois da meia-noite
+    allow_any_instance_of(Conexao).to receive(:desconectar) do # rubocop:disable RSpec/AnyInstance
+      viajar_para('2026-03-14 00:01')
+    end
+
+    described_class.perform_now
+
+    expect(primeiro.reload.bloqueado).to be(true)
+    expect(segundo.reload.bloqueado).to be(false)
+  end
+
   it 'não bloqueia quem paga enquanto a execução está em andamento' do
     primeiro = conexao_para(devedor, bloqueado: false)
     contrato = devedor

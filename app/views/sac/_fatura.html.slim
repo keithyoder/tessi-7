@@ -1,0 +1,29 @@
+/ Com Pix e boleto são dois cartões; o primeiro de todos leva os dados da fatura
+- codigos = Sac::CodigosDePagamento.new(fatura)
+- ordem = primeira ? 'primeiro' : 'demais'
+section.cartao class=[ordem, ('com-pix' if codigos.pix)]
+  .resumo
+    div
+      span.menor Fatura de #{sac_mes(fatura)}
+      span.vencimento Venceu em #{l(fatura.vencimento, format: '%d/%m/%Y')}
+    span.valor = number_to_currency(fatura.valor)
+  - if codigos.pix
+    h2 Pague com Pix
+    .pix
+      = sac_qr_code(codigos)
+      div
+        p.so-computador Abra o app do banco no celular e aponte a câmera para o código.
+        .codigo = codigos.pix
+        button.botao type="button" data-copiar=codigos.pix data-copiado="Código Pix copiado" Copiar código Pix
+    p.menor.so-celular No celular, copie o código e cole no app do seu banco em “Pix copia e cola”. O pagamento costuma ser confirmado em poucos minutos.
+    p.menor.so-computador O pagamento por Pix costuma ser confirmado em poucos minutos.
+  - elsif codigos.linha_digitavel
+    = render 'boleto', linha: codigos.linha_digitavel, titulo: 'Pague o boleto'
+  - else
+    h2 Código de pagamento indisponível
+    p Não temos o Pix nem o boleto desta fatura para mostrar aqui. Ligue para a gente para receber o código ou combinar o pagamento.
+    a.botao href=SacHelper::SAC_TELEFONE_LINK Ligar para #{SacHelper::SAC_TELEFONE}
+- if codigos.pix && codigos.linha_digitavel
+  / No celular, a liberação fica entre o primeiro cartão e os demais
+  section.cartao.demais
+    = render 'boleto', linha: codigos.linha_digitavel, titulo: 'Ou pague o boleto'

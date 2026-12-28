@@ -12,6 +12,11 @@ RSpec.describe 'SAC', type: :request do
 
   before { create(:fatura, contrato: contrato, vencimento: vencimento) }
 
+  # A saudação muda entre as duas páginas
+  def saudacao(pagina)
+    pagina.end_with?('inadimplencia') ? 'Olá Fulana,' : 'Olá, Fulana.'
+  end
+
   def acessar(pagina, origem, headers: {})
     get pagina, headers: headers, env: { 'REMOTE_ADDR' => origem }
   end
@@ -21,7 +26,7 @@ RSpec.describe 'SAC', type: :request do
 
     acessar('/sac/suspensao', '192.0.2.10')
 
-    expect(response.body).to include('Olá Fulana,')
+    expect(response.body).to include('Olá, Fulana.')
     expect(response.body).not_to include('Sobrenome')
   end
 
@@ -33,26 +38,26 @@ RSpec.describe 'SAC', type: :request do
     expect(response.body).not_to include(I18n.l(vencimento))
   end
 
-  %w[/sac/suspensao /sac/inadimplencia].each do |pagina|
+  %w[/sac /sac/suspensao /sac/inadimplencia].each do |pagina|
     describe "GET #{pagina}" do
       it 'mostra somente o primeiro nome ao cliente identificado por IPv4' do
         acessar(pagina, '192.0.2.10')
 
         expect(response).to have_http_status(:ok)
-        expect(response.body).to include('Olá Fulana,')
+        expect(response.body).to include(saudacao(pagina))
         expect(response.body).not_to include('Sobrenome')
       end
 
       it 'identifica o cliente pelo prefixo IPv6' do
         acessar(pagina, '2001:db8:0:1aa::1')
 
-        expect(response.body).to include('Olá Fulana,')
+        expect(response.body).to include(saudacao(pagina))
       end
 
       it 'mostra a página genérica quando não identifica a conexão' do
         acessar(pagina, '198.51.100.1')
 
-        expect(response.body).to include('Não foi possível identificar a sua conexão')
+        expect(response.body).to include('Não conseguimos identificar sua conexão')
         expect(response.body).not_to include('Fulana', I18n.l(vencimento))
       end
 
@@ -61,7 +66,7 @@ RSpec.describe 'SAC', type: :request do
 
         acessar(pagina, '192.0.2.10')
 
-        expect(response.body).to include('Não foi possível identificar a sua conexão')
+        expect(response.body).to include('Não conseguimos identificar sua conexão')
         expect(response.body).not_to include('Fulana')
       end
 

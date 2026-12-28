@@ -4,11 +4,102 @@ html lang="pt-BR"
     meta charset="utf-8"
     meta name="viewport" content="width=device-width, initial-scale=1"
     meta name="robots" content="noindex, nofollow"
+    link rel="icon" href="data:,"
+    = csrf_meta_tags
     title Tessi Telecom
     css:
-      body { font-family: sans-serif; margin: 0; padding: 16px; }
-      .sac-center { max-width: 30rem; margin: 15vh auto 0; border: 5px solid #ffff00; padding: 10px; font-size: 20px; }
-      .botao { display: inline-block; padding: 8px 16px; border-radius: 4px; background: #0d6efd; color: #fff; text-decoration: none; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: #f4f6f8; color: #16283a; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+      a { color: #244a6e; }
+      a:hover { color: #12283d; }
+      header { display: flex; justify-content: center; padding: 18px 0 14px; background: #fff; border-bottom: 1px solid #d9e1e8; }
+      header img { height: 48px; }
+      main { display: flex; flex-direction: column; gap: 14px; padding: 14px; max-width: 30rem; margin: 0 auto; }
+      .coluna-aviso, .coluna-faturas { display: contents; }
+      .aviso { order: 1; }
+      .primeiro { order: 2; }
+      .liberar { order: 3; }
+      .demais { order: 4; }
+      footer { order: 5; display: flex; flex-direction: column; gap: 8px; padding: 4px 4px 24px; text-align: center; }
+      .cartao { background: #fff; border: 1px solid #d9e1e8; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+      .aviso { gap: 8px; border-width: 2px; }
+      .aviso.vermelho { background: #fff0f3; border-color: #ff4a6e; }
+      .aviso.verde { background: #e8f9f0; border-color: #24c86e; }
+      .aviso.amarelo { background: #fff6e0; border-color: #b7791f; }
+      h1 { margin: 0; font-size: 24px; line-height: 1.2; color: #244a6e; }
+      .vermelho h1 { color: #a3102f; }
+      .verde h1 { color: #0b5c34; }
+      .amarelo h1 { color: #7a4a00; }
+      h2 { margin: 0; font-size: 18px; }
+      p { margin: 0; font-size: 16px; line-height: 1.45; }
+      .menor, footer p { font-size: 14px; color: #4f6275; }
+      .resumo { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+      .resumo div { display: flex; flex-direction: column; gap: 2px; }
+      .resumo .menor { line-height: 1.45; }
+      .resumo .vencimento { font-size: 15px; font-weight: 700; }
+      .resumo .valor { font-size: 28px; font-weight: 800; white-space: nowrap; }
+      .pix { display: flex; flex-direction: column; gap: 12px; }
+      .pix > div { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+      .qr { width: 188px; height: 188px; flex: none; align-self: center; fill: #111; }
+      .codigo { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; line-height: 1.5; background: #eef2f6; border-radius: 8px; padding: 10px 12px; overflow-wrap: anywhere; }
+      form { margin: 0; }
+      .botao { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; padding: 0 16px; border: 2px solid #244a6e; border-radius: 10px; background: #244a6e; color: #fff; font: inherit; font-size: 17px; font-weight: 700; text-decoration: none; cursor: pointer; }
+      a.botao:hover { color: #fff; }
+      .botao.contorno, a.botao.contorno:hover { background: #fff; color: #244a6e; }
+      .botao.liberacao, a.botao.liberacao:hover { border-color: #24c86e; background: #24c86e; color: #06281a; }
+      .liberar { border: 2px solid #24c86e; }
+      footer .telefone { font-size: 22px; font-weight: 700; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+      .so-computador { display: none; }
+      @media (min-width: 900px) {
+        main { flex-direction: row; gap: 24px; align-items: flex-start; justify-content: center; max-width: 1040px; padding: 32px 0; }
+        main { width: calc(100% - 32px); }
+        .coluna-aviso, .coluna-faturas { display: flex; flex-direction: column; gap: 16px; }
+        .coluna-aviso { width: 400px; flex: none; }
+        .coluna-faturas { flex: 1; min-width: 0; }
+        .aviso, .primeiro, .liberar, .demais, footer { order: 0; }
+        .cartao.com-pix { padding: 24px; }
+        .pix { flex-direction: row; gap: 20px; align-items: flex-start; }
+        .pix > div { flex: 1; }
+        .so-celular { display: none; }
+        .so-computador { display: block; }
+      }
   body
-    .sac-center
-      = yield
+    header
+      img src=sac_logo alt="Tessi Telecom"
+    main = yield
+    javascript:
+      var botoesDeCopiar = document.querySelectorAll('[data-copiar]');
+      botoesDeCopiar.forEach(function (botao) {
+        botao.dataset.rotulo = botao.textContent;
+        botao.addEventListener('click', function () {
+          var texto = botao.dataset.copiar;
+          // Só o último código copiado está na área de transferência
+          function copiado() {
+            botoesDeCopiar.forEach(function (outro) { outro.textContent = outro.dataset.rotulo; });
+            botao.textContent = botao.dataset.copiado;
+          }
+          // Navegadores de portal cativo nem sempre têm a API de área de transferência
+          function copiarPorSelecao() {
+            var campo = document.createElement('textarea');
+            campo.value = texto;
+            campo.setAttribute('readonly', '');
+            campo.style.position = 'fixed';
+            campo.style.opacity = '0';
+            document.body.appendChild(campo);
+            campo.select();
+            campo.setSelectionRange(0, texto.length);
+            if (document.execCommand('copy')) copiado();
+            campo.remove();
+          }
+          if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(texto).then(copiado, copiarPorSelecao);
+          } else {
+            copiarPorSelecao();
+          }
+        });
+      });
+      document.querySelectorAll('form').forEach(function (formulario) {
+        formulario.addEventListener('submit', function () {
+          formulario.querySelectorAll('button').forEach(function (botao) { botao.disabled = true; });
+        });
+      });

@@ -1,0 +1,38 @@
+- ola = "Olá, #{situacao.primeiro_nome}."
+- faturas = situacao.faturas
+- em_aberto = sac_faturas_em_aberto(faturas.size)
+- case situacao.estado
+- when :suspensa
+  section.cartao.aviso.vermelho
+    h1 Sua internet está suspensa
+    - if faturas.one? && Sac::CodigosDePagamento.new(faturas.first).nenhum?
+      p #{ola} Ainda não identificamos o pagamento da fatura de #{sac_mes(faturas.first)}.
+    - else
+      p #{ola} Ainda não identificamos o pagamento #{faturas.one? ? 'da fatura' : 'das faturas'} abaixo. A internet volta assim que o pagamento for confirmado.
+- when :usada
+  section.cartao.aviso.vermelho
+    h1 Sua internet está suspensa
+    p #{ola} Há #{em_aberto}. A liberação temporária já foi usada, então a internet volta depois da confirmação do pagamento.
+- when :sem_liberacao
+  section.cartao.aviso.vermelho
+    h1 Sua internet está suspensa
+    p #{ola} Há #{em_aberto}. Fale com a gente para resolver.
+- when :nao_aplicada
+  section.cartao.aviso.vermelho
+    h1 Sua internet está suspensa
+    p #{ola} Sua liberação foi registrada, mas ainda não foi aplicada. Ligue para a gente.
+- when :sem_fatura
+  section.cartao.aviso.amarelo
+    h1 Sua conexão está bloqueada
+    p #{ola} Não há fatura vencida para pagar por aqui. Fale com a gente para resolver.
+- when :liberada
+  section.cartao.aviso.verde
+    h1 Conexão liberada até #{sac_fim_do_prazo(situacao.liberada_ate)}
+    p Aguarde cerca de 1 minuto. Se não voltar, desligue e ligue o Wi-Fi. Pague antes do fim do prazo para não ser suspensa de novo.
+- when :ativa
+  section.cartao.aviso
+    h1 Sua conexão não está suspensa
+    - if faturas.any?
+      p #{ola} Há #{em_aberto}. Pague para não ter a internet suspensa.
+    - else
+      p #{ola} Se a internet não voltou, desligue e ligue o Wi-Fi ou fale com a gente.

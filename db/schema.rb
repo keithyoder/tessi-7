@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_08_18_132926) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_28_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -271,7 +271,9 @@ ActiveRecord::Schema[7.2].define(version: 2026_08_18_132926) do
     t.string "usuario"
     t.datetime "created_at", precision: nil, null: false
     t.datetime "updated_at", precision: nil, null: false
+    t.bigint "fatura_id"
     t.index ["contrato_id"], name: "index_excecoes_on_contrato_id"
+    t.index ["fatura_id"], name: "index_excecoes_on_fatura_id", unique: true
   end
 
   create_table "faturas", force: :cascade do |t|
@@ -677,6 +679,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_08_18_132926) do
   add_foreign_key "devices", "equipamentos"
   add_foreign_key "enlace_extremidades", "enlaces"
   add_foreign_key "excecoes", "contratos"
+  add_foreign_key "excecoes", "faturas", on_delete: :nullify
   add_foreign_key "faturas", "contratos"
   add_foreign_key "faturas", "pagamento_perfis"
   add_foreign_key "faturas", "retornos", column: "baixa_id"

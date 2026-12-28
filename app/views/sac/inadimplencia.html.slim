@@ -1,9 +1,11 @@
 - if @conexao
-  p Olá #{@primeiro_nome}, tudo bem?
+  .coluna-aviso
+    section.cartao.aviso
+      p Olá #{@situacao.primeiro_nome}, tudo bem?
 
-  - if @vencimento
-    p Não identificamos o pagamento do dia #{l(@vencimento)}.
-    p Sua conexão ainda está ativa, mas será suspensa no dia #{l(@suspensao)} se não estiver confirmado o pagamento.
-  a.botao href="https://google.com" Continuar
+      - if @vencimento
+        p Não identificamos o pagamento do dia #{l(@vencimento)}.
+        p Sua conexão ainda está ativa, mas será suspensa no dia #{l(@suspensao)} se não estiver confirmado o pagamento.
+      a.botao href="https://google.com" Continuar
 - else
   = render 'nao_identificada'

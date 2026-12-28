@@ -4,7 +4,7 @@
   .coluna-aviso
     = render 'aviso', situacao: @situacao
     - if @situacao.pode_liberar?
-      = render 'liberar', situacao: @situacao, confirmando: @confirmando
+      = render 'liberar', situacao: @situacao, confirmando: @confirmando, expirou: @expirou
     = render 'contato'
   - if @situacao.faturas.any?
     .coluna-faturas

@@ -48,10 +48,24 @@ RSpec.describe 'SAC: pagar pela página', type: :request do
     end
   end
 
-  it 'mostra somente a linha digitável quando não há Pix' do
-    boleto = fatura
+  [[1, '18', 1_234_567], [33, '101', 1_234_567], [104, '1', 123_456]].each do |codigo, carteira, cedente|
+    context "com um boleto do banco #{codigo}" do
+      let(:contrato) do
+        contrato_sem_faturas(perfil: create(:pagamento_perfil, banco: codigo, carteira: carteira, cedente: cedente))
+      end
 
-    expect(codigos_para_copiar).to eq([boleto.reload.linha_digitavel.gsub(/\D/, '')])
+      it 'mostra a mesma linha do boleto impresso' do
+        impressa = Fatura.find(fatura.id).boleto.codigo_barras.linha_digitavel
+
+        expect(codigos_para_copiar).to eq([impressa.gsub(/\D/, '')])
+      end
+    end
+  end
+
+  it 'mostra somente a linha digitável quando não há Pix' do
+    fatura
+
+    expect(codigos_para_copiar.sole.length).to eq(47)
     expect(response.body).to include('Fatura de fevereiro', 'Venceu em 10/02/2026', 'R$ 100,00', 'Pague o boleto')
     expect(response.body).not_to include('Pague com Pix')
   end

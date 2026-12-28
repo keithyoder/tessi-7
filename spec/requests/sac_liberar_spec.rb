@@ -132,6 +132,45 @@ RSpec.describe 'SAC: liberar para pagar', type: :request do
     end
   end
 
+  context 'quando a equipe substitui a fatura depois da liberação' do
+    def vencer_o_prazo
+      viajar_para('2026-03-12 09:00')
+      SuspensaoAutomaticaJob.perform_now
+    end
+
+    it 'não libera de novo pelo mesmo débito, com outro valor' do
+      liberar
+      vencer_o_prazo
+      Fatura.where(id: fatura.id).update_all(registro_id: create(:retorno).id) # rubocop:disable Rails/SkipsModelValidations
+      nova = Faturas::AtualizarValorService.call(fatura: Fatura.find(fatura.id), novo_valor: 90)
+      expect(nova.id).not_to eq(fatura.id)
+
+      expect(acessar).to include('A liberação temporária já foi usada')
+      expect { liberar }.not_to change(Excecao, :count)
+    end
+
+    it 'não libera de novo quando a fatura é excluída e gerada outra vez' do
+      liberar
+      vencer_o_prazo
+      Fatura.find(fatura.id).destroy!
+      fatura_para(contrato, vencimento: fatura.vencimento)
+
+      expect { liberar }.not_to change(Excecao, :count)
+      expect(conexao.reload.bloqueado).to be(true)
+    end
+
+    it 'libera por uma fatura que só venceu depois da liberação anterior' do
+      liberar
+      Fatura.find(fatura.id).update!(liquidacao: Date.current, meio_liquidacao: :RetornoBancario)
+      nova = fatura_para(contrato, vencimento: Date.new(2026, 3, 10))
+      viajar_para('2026-04-01 09:00')
+      SuspensaoAutomaticaJob.perform_now
+
+      expect { liberar }.to change(Excecao, :count).by(1)
+      expect(Excecao.last.fatura_id).to eq(nova.id)
+    end
+  end
+
   shared_examples 'sem liberação' do |texto|
     it 'não mostra o botão, nem aceita o pedido' do
       expect(acessar('/sac?confirmar=1')).to include(texto)
@@ -204,7 +243,7 @@ RSpec.describe 'SAC: liberar para pagar', type: :request do
     end
   end
 
-  context 'quando o roteador não aplica a liberação' do
+  context 'quando a conexão não pode ser atualizada' do
     before { allow_any_instance_of(Conexao).to receive(:update!).and_raise(StandardError) } # rubocop:disable RSpec/AnyInstance
 
     it 'avisa o cliente em vez de dizer que liberou' do
@@ -234,11 +273,12 @@ RSpec.describe 'SAC: liberar para pagar', type: :request do
       [{}, { authenticity_token: 'forjado' }].each do |params|
         liberar(params: params)
 
-        expect(response).to redirect_to('/sac')
+        expect(response).to redirect_to('/sac?expirou=1#liberar')
         expect(response.headers['Cache-Control']).to eq('no-store')
       end
       expect(Excecao.count).to eq(0)
       expect(conexao.reload.bloqueado).to be(true)
+      expect(acessar('/sac?expirou=1')).to include('Não foi possível liberar')
     end
 
     it 'recusa o pedido vindo de outro site, mesmo com o token' do

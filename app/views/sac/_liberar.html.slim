@@ -1,10 +1,12 @@
 section#liberar.cartao.liberar
   h2 Sem internet para pagar?
+  - if expirou
+    p role="alert" Não foi possível liberar. Tente de novo ou ligue para a gente.
   - if confirmando
     p
       | Liberar até <strong>#{sac_fim_do_prazo(Date.current + 1)}</strong>? Depois disso a conexão volta a ser suspensa se o pagamento não for confirmado. Você não poderá liberar de novo por #{situacao.faturas.one? ? 'esta fatura' : 'estas faturas'}.
     = button_to 'Sim, liberar agora', sac_liberar_path, class: 'botao liberacao'
-    a.botao.contorno href=sac_path Cancelar
+    a.botao.contorno href=sac_path(anchor: 'liberar') Cancelar
   - else
     p.menor
       | Libere sua conexão até o fim de amanhã. Só dá para usar <strong>uma vez por fatura</strong>.

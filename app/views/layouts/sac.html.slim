@@ -35,7 +35,7 @@ html lang="pt-BR"
       .menor, footer p { font-size: 14px; color: #4f6275; }
       .resumo { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
       .resumo div { display: flex; flex-direction: column; gap: 2px; }
-      .resumo span { line-height: 1.45; }
+      .resumo .menor { line-height: 1.45; }
       .resumo .vencimento { font-size: 15px; font-weight: 700; }
       .resumo .valor { font-size: 28px; font-weight: 800; white-space: nowrap; }
       .pix { display: flex; flex-direction: column; gap: 12px; }
@@ -68,10 +68,16 @@ html lang="pt-BR"
       img src=sac_logo alt="Tessi Telecom"
     main = yield
     javascript:
-      document.querySelectorAll('[data-copiar]').forEach(function (botao) {
+      var botoesDeCopiar = document.querySelectorAll('[data-copiar]');
+      botoesDeCopiar.forEach(function (botao) {
+        botao.dataset.rotulo = botao.textContent;
         botao.addEventListener('click', function () {
           var texto = botao.dataset.copiar;
-          function copiado() { botao.textContent = botao.dataset.copiado; }
+          // Só o último código copiado está na área de transferência
+          function copiado() {
+            botoesDeCopiar.forEach(function (outro) { outro.textContent = outro.dataset.rotulo; });
+            botao.textContent = botao.dataset.copiado;
+          }
           // Navegadores de portal cativo nem sempre têm a API de área de transferência
           function copiarPorSelecao() {
             var campo = document.createElement('textarea');

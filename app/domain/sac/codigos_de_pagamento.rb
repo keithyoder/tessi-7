@@ -5,7 +5,8 @@ require 'rqrcode'
 module Sac
   # Códigos que o cliente usa para pagar uma fatura. Cada um é nil quando não existe.
   class CodigosDePagamento
-    BANCOS_COM_BOLETO_PROPRIO = [1, 33, 104].freeze
+    BANCOS_COM_BOLETO_PROPRIO = [1, 33].freeze
+    BANCO_CAIXA = 104
     BANCO_EFI = 364
     DIGITOS_DA_LINHA = 47
 
@@ -22,7 +23,7 @@ module Sac
       return unless pix
 
       qr = RQRCode::QRCode.new(pix, level: :m)
-      [qr.qrcode.module_count, qr.as_svg(module_size: 1, use_path: true, standalone: false)]
+      [qr.qrcode.module_count, qr.as_svg(module_size: 1, color: '111', use_path: true, standalone: false)]
     end
 
     def linha_digitavel
@@ -30,7 +31,9 @@ module Sac
 
       @linha_digitavel = case @fatura.pagamento_perfil.banco
                          when BANCO_EFI then linha_emitida_pela_efi
-                         when *BANCOS_COM_BOLETO_PROPRIO then linha_calculada
+                         when *BANCOS_COM_BOLETO_PROPRIO then calcular { @fatura.linha_digitavel }
+                         # `Fatura#linha_digitavel` não sabe calcular a da Caixa: vem do boleto impresso
+                         when BANCO_CAIXA then calcular { @fatura.boleto.codigo_barras.linha_digitavel }
                          end
     end
 
@@ -47,8 +50,8 @@ module Sac
       linha if linha.gsub(/\D/, '').length == DIGITOS_DA_LINHA
     end
 
-    def linha_calculada
-      @fatura.linha_digitavel
+    def calcular
+      yield
     rescue StandardError => e
       Rails.logger.error("SAC: sem linha digitável para a fatura ##{@fatura.id}: #{e.class}")
       nil

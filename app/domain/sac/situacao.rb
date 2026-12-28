@@ -60,10 +60,20 @@ module Sac
       return :sem_fatura if faturas.empty?
       return :sem_liberacao if liberacao_nao_se_aplica?
       return :nao_aplicada if contrato.excecoes.validas_para_desbloqueio.where.not(fatura_id: nil).exists?
-      return :usada if Excecao.exists?(fatura_id: faturas.map(&:id))
+      return :usada if liberacao_usada?
 
       # Sem atraso que justifique a suspensão, o bloqueio foi feito à mão
       contrato.suspender? ? :suspensa : :sem_liberacao
+    end
+
+    # A equipe pode substituir uma fatura (mudança de valor, por exemplo), e o mesmo débito ganha
+    # outro id. Por isso também conta a liberação feita quando já havia esse atraso.
+    def liberacao_usada?
+      return true if Excecao.exists?(fatura_id: faturas.map(&:id))
+
+      atraso_mais_antigo = faturas.last.vencimento + 1
+      contrato.excecoes.Desbloqueio.where(usuario: LiberarService::USUARIO)
+        .exists?(created_at: atraso_mais_antigo.beginning_of_day..)
     end
 
     def liberacao_nao_se_aplica?

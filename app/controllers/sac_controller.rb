@@ -14,7 +14,7 @@ class SacController < ApplicationController
   # Página expirada ou pedido forjado: volta à página, sem liberar
   rescue_from ActionController::InvalidAuthenticityToken do
     nao_armazenar_nem_indexar
-    redirect_to sac_path, status: :see_other
+    redirect_to sac_path(expirou: 1, anchor: 'liberar'), status: :see_other
   end
 
   def inadimplencia
@@ -24,6 +24,7 @@ class SacController < ApplicationController
 
   def suspensao
     @confirmando = params[:confirmar].present? && @situacao.pode_liberar?
+    @expirou = params[:expirou].present?
   end
 
   def liberar

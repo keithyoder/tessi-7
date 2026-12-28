@@ -23,7 +23,10 @@ class SacController < ApplicationController
 
   def primeira_fatura_vencida
     contrato = @conexao&.contrato
-    contrato&.faturas&.vencidas&.first&.vencimento
+    # Não mostra dados de um contrato que está no nome de outra pessoa
+    return unless contrato && contrato.pessoa_id == @conexao.pessoa_id
+
+    contrato.faturas.vencidas.first&.vencimento
   end
 
   def nao_armazenar_nem_indexar
@@ -33,6 +36,6 @@ class SacController < ApplicationController
 
   def set_conexao
     @conexao = Conexoes::IdentificarPorEnderecoService.call(request.remote_addr)
-    @primeiro_nome = @conexao&.pessoa&.nome.to_s.split.first
+    @primeiro_nome = @conexao&.pessoa&.nome.to_s[/[^[:space:]]+/]
   end
 end

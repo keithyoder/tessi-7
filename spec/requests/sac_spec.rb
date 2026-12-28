@@ -16,6 +16,23 @@ RSpec.describe 'SAC', type: :request do
     get pagina, headers: headers, env: { 'REMOTE_ADDR' => origem }
   end
 
+  it 'trata o espaço não separável como separador do nome' do
+    pessoa.update!(nome: "Fulana\u00a0Sobrenome")
+
+    acessar('/sac/suspensao', '192.0.2.10')
+
+    expect(response.body).to include('Olá Fulana,')
+    expect(response.body).not_to include('Sobrenome')
+  end
+
+  it 'não mostra a data de um contrato que está no nome de outra pessoa' do
+    contrato.update!(pessoa: create(:pessoa, :fisica))
+
+    acessar('/sac/suspensao', '192.0.2.10')
+
+    expect(response.body).not_to include(I18n.l(vencimento))
+  end
+
   %w[/sac/suspensao /sac/inadimplencia].each do |pagina|
     describe "GET #{pagina}" do
       it 'mostra somente o primeiro nome ao cliente identificado por IPv4' do

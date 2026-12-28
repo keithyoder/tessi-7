@@ -29,6 +29,16 @@ RSpec.describe Conexoes::IdentificarPorEnderecoService do
       it { is_expected.to be_nil }
     end
 
+    context 'quando outra conexão tem o mesmo IP gravado com máscara' do
+      before do
+        outra = conexao(ip: '192.0.2.99')
+        # O model reduz o valor à rede; só o banco grava o endereço com a máscara
+        Conexao.connection.execute("UPDATE conexoes SET ip = '192.0.2.10/24' WHERE id = #{outra.id.to_i}")
+      end
+
+      it { is_expected.to be_nil }
+    end
+
     context 'sem conexão correspondente' do
       let(:endereco) { '192.0.2.11' }
 
@@ -62,10 +72,25 @@ RSpec.describe Conexoes::IdentificarPorEnderecoService do
       it { is_expected.to be_nil }
     end
 
-    context 'quando o prefixo cadastrado é amplo demais' do
-      let(:endereco) { '2001:db8:ffff::1' }
+    context 'quando o prefixo foi gravado sem máscara' do
+      let!(:sem_mascara) { conexao(ip: '192.0.2.25', ipv6: '2001:db8:0:300::') }
+      let(:endereco) { '2001:db8:0:3aa::5' }
 
-      before { conexao(ip: '192.0.2.24', ipv6: '2001:db8::/32') }
+      it('vale como o /56') { is_expected.to eq(sem_mascara) }
+    end
+
+    context 'quando há um registro sem máscara no mesmo bloco de outro' do
+      let(:endereco) { '2001:db8:0:100::5' }
+
+      before { conexao(ip: '192.0.2.26', ipv6: '2001:db8:0:100::') }
+
+      it { is_expected.to be_nil }
+    end
+
+    context 'quando o prefixo cadastrado é amplo demais' do
+      let(:endereco) { '2001:db8:0:ff00::1' }
+
+      before { conexao(ip: '192.0.2.24', ipv6: '2001:db8::/48') }
 
       it { is_expected.to be_nil }
     end

@@ -3,7 +3,7 @@
   = f.error_notification message: f.object.errors[:base].to_sentence if f.object.errors[:base].present?
 
   - current_ip    = @conexao.ip.to_s
-  - current_ipv6  = @conexao.ipv6.to_s
+  - current_ipv6  = @conexao.ipv6 ? "#{@conexao.ipv6}/#{@conexao.ipv6.prefix}" : ''
   - current_caixa = @conexao.caixa_id.to_i
   - map           = conexao_map_center(@conexao)
   - pessoa        = @conexao.pessoa
@@ -56,7 +56,7 @@
           .col-12.col-md-4
             = f.input :ip, collection: [current_ip] + (@conexao.ponto&.ipv4_disponiveis.to_a.map(&:to_s)), input_html: { data: { conexao_target: "ip" } }
           .col-12.col-md-4
-            = f.input :ipv6, collection: [current_ipv6] + (@conexao.ponto&.ipv6_disponiveis.to_a.map(&:to_s)), input_html: { data: { conexao_target: "ipv6" } }
+            = f.input :ipv6, selected: current_ipv6, collection: [current_ipv6] + (@conexao.ponto&.ipv6_disponiveis.to_a.map(&:to_s)), input_html: { data: { conexao_target: "ipv6" } }
 
         .row.g-3.mt-1
           .col-12.col-md-3

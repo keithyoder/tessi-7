@@ -19,7 +19,7 @@ RSpec.describe ConexoesController, type: :controller do
     def ipv6_selecionado(conexao)
       get :edit, params: { id: conexao.id }
 
-      Nokogiri::HTML(response.body).css('select[name="conexao[ipv6]"] option[selected]').pluck('value')
+      response.parsed_body.css('select[name="conexao[ipv6]"] option[selected]').pluck('value')
     end
 
     it 'mantém o prefixo IPv6 selecionado, com a máscara' do

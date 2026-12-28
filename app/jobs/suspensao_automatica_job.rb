@@ -3,8 +3,9 @@
 class SuspensaoAutomaticaJob < ApplicationJob
   queue_as :default
 
+  # As faturas são lidas contrato a contrato, sem pré-carga: a execução é demorada, e um
+  # pagamento que chegue durante ela não pode ser ignorado.
   def perform
-    contratos = Contrato.ativos.includes(:conexoes, :faturas, :excecoes)
-    contratos.find_each(batch_size: 100, &:atualizar_conexoes)
+    Contrato.ativos.find_each(batch_size: 100, &:atualizar_conexoes)
   end
 end

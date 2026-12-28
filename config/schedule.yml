@@ -3,3 +3,7 @@ monitorar_servidores:
   cron: "*/15 * * * *"
   class: "MonitorarServidoresJob"
   queue: default
+suspensao_automatica:
+  cron: "0 9 * * * America/Sao_Paulo"
+  class: "SuspensaoAgendadaJob"
+  queue: default

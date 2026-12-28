@@ -75,13 +75,13 @@ class Contrato < ApplicationRecord
         conexoes: { bloqueado: false },
         faturas: { liquidacao: nil, cancelamento: nil }
       )
-      .where(faturas: { vencimento: ...15.days.ago })
+      .where(faturas: { vencimento: ...(Date.current - 15) })
       .distinct
   }
 
   scope :liberaveis, lambda {
     joins(:conexoes)
-      .joins("LEFT OUTER JOIN faturas ON contratos.id = faturas.contrato_id AND faturas.cancelamento IS NULL AND liquidacao IS NULL AND vencimento < '#{15.days.ago}'")
+      .joins("LEFT OUTER JOIN faturas ON contratos.id = faturas.contrato_id AND faturas.cancelamento IS NULL AND liquidacao IS NULL AND vencimento < '#{Date.current - 15}'")
       .where(
         cancelamento: nil,
         conexoes: { bloqueado: true }
@@ -94,7 +94,7 @@ class Contrato < ApplicationRecord
   scope :cancelaveis, lambda {
     joins(:pessoa, :faturas, :plano)
       .where(faturas: { liquidacao: nil, cancelamento: nil })
-      .where(faturas: { vencimento: ...1.day.ago })
+      .where(faturas: { vencimento: ...(Date.current - 1) })
       .group('contratos.id, pessoas.id, planos.id')
       .having('COUNT(faturas.*) > 4')
       .ativos
@@ -133,9 +133,10 @@ class Contrato < ApplicationRecord
   # --------------------
   # MÉTODOS PÚBLICOS
   # --------------------
+  # Faturas em aberto vencidas há `dias` dias ou mais, pela data de Brasília
   def faturas_em_atraso(dias)
-    prazo = dias.days.ago
-    faturas.select { |f| f.liquidacao.nil? && f.cancelamento.nil? && f.vencimento < prazo }.count
+    prazo = Date.current - dias
+    faturas.select { |f| f.liquidacao.nil? && f.cancelamento.nil? && f.vencimento <= prazo }.count
   end
 
   def contrato_e_nome

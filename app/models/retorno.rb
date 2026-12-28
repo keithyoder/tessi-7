@@ -108,7 +108,6 @@ class Retorno < ApplicationRecord
       end
       fatura.save
     end
-    SuspensaoAutomaticaJob.perform_later if pode_supsender?
   end
 
   def carregar_arquivo
@@ -148,11 +147,5 @@ class Retorno < ApplicationRecord
     when 1
       valor[7..].sub(/^0+/, '')
     end
-  end
-
-  private
-
-  def pode_suspender?
-    Retorno.where(data: Time.zone.today - 1.day).count >= 2
   end
 end

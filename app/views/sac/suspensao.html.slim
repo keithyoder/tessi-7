@@ -1,7 +1,8 @@
-= stylesheet_link_tag params[:controller]
-.sac-center
-  p Olá #{@conexao&.pessoa&.nome}, tudo bem?
+- if @conexao
+  p Olá #{@primeiro_nome}, tudo bem?
 
-  p Não identificamos o pagamento do dia #{l(@vencimento, default: '')}.
-  p Sua conexão está supsensa.  Por favor entrar em contato pelo telefone ou WhatsApp 87 99921-1228.
- 
+  - if @vencimento
+    p Não identificamos o pagamento do dia #{l(@vencimento)}.
+  p Sua conexão está suspensa. Por favor entrar em contato pelo telefone ou WhatsApp 87 99921-1228.
+- else
+  = render 'nao_identificada'

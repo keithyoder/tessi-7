@@ -1,0 +1,51 @@
+/ Header
+.d-flex.flex-column.flex-md-row.justify-content-between.align-items-start.align-items-md-center.mb-4.gap-3
+  div
+    h2.mb-1= @excecao.contrato.pessoa.nome
+    p.text-muted.mb-0 Exceção do contrato #{@excecao.contrato.id}
+
+  .d-flex.gap-2
+    = back_button excecoes_path
+    = edit_button @excecao
+    = delete_button @excecao, confirm: "Excluir a exceção de #{@excecao.contrato.pessoa.nome}?"
+
+/ Detalhes
+.card.border-0.shadow-sm
+  .card-header.bg-transparent.fw-semibold Detalhes
+  .card-body
+    .row.g-4
+      .col-6.col-md-4.col-lg-3
+        .text-muted.small.text-uppercase.mb-1 Cliente
+        .fw-semibold= link_to @excecao.contrato.pessoa.nome, @excecao.contrato.pessoa, class: 'text-decoration-none'
+
+      .col-6.col-md-4.col-lg-3
+        .text-muted.small.text-uppercase.mb-1 Contrato
+        .fw-semibold= link_to @excecao.contrato.id, @excecao.contrato, class: 'text-decoration-none'
+
+      .col-6.col-md-4.col-lg-3
+        .text-muted.small.text-uppercase.mb-1 Tipo
+        = excecao_tipo_badge(@excecao)
+
+      .col-6.col-md-4.col-lg-3
+        .text-muted.small.text-uppercase.mb-1 Status
+        = excecao_situacao_badge(@excecao)
+
+      .col-6.col-md-4.col-lg-3
+        .text-muted.small.text-uppercase.mb-1 Válido até
+        .fw-semibold
+          - if @excecao.valido_ate
+            = l(@excecao.valido_ate)
+          - else
+            span.text-muted —
+
+      .col-6.col-md-4.col-lg-3
+        .text-muted.small.text-uppercase.mb-1 Criada em
+        .fw-semibold= l(@excecao.created_at.to_date)
+
+      .col-6.col-md-4.col-lg-3
+        .text-muted.small.text-uppercase.mb-1 Atendente
+        .fw-semibold
+          - if @excecao.usuario.present?
+            = @excecao.usuario
+          - else
+            span.text-muted —

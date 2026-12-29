@@ -4,7 +4,7 @@ require 'rails_helper'
 
 # Matriz esperada: cargo => modelo => ações permitidas
 module MatrizDePermissoes
-  ACOES = %i[index show new create edit update destroy backup backups mapa manage].freeze
+  ACOES = %i[index show new create edit update destroy backup backups mapa snmp manage].freeze
   LEITURA = %i[index show].freeze
   EDICAO = %i[edit update].freeze
   CADASTRO = %i[new create edit update].freeze

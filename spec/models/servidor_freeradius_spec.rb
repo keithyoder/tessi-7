@@ -2,8 +2,8 @@
 
 require 'rails_helper'
 
-# O FreeRADIUS lê views sobre `servidores` que não estão no db/schema.rb:
-# renomear, remover ou mudar o tipo destas colunas derruba a autenticação
+# O FreeRADIUS lê views sobre `servidores` que não estão no db/schema.rb; estas colunas não podem ser
+# renomeadas, removidas nem mudar de tipo sem revisar essas views
 RSpec.describe Servidor do
   context 'com as colunas usadas pelo FreeRADIUS' do
     let(:colunas) { described_class.connection.columns('servidores').to_h { |c| [c.name, c.type] } }

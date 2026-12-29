@@ -7,8 +7,11 @@ RSpec.describe Conexao do
   context 'quando grava os atributos RADIUS' do
     let(:ponto_radio) { create(:ponto, :radio) }
     let(:ponto_fibra) { create(:ponto, :fibra) }
-    let(:mac) { '02:00:00:00:00:01' }
+    # Maiúsculas e minúsculas misturadas: o MAC é gravado exatamente como digitado
+    let(:mac) { '02:00:00:Ab:cD:01' }
     let(:atributos_da_conexao) { { usuario: 'cliente_teste', senha: 'segredo1', ip: '192.0.2.50', mac: mac } }
+
+    before { allow(MTik).to receive(:command) }
 
     # Lidas direto das tabelas, sem cache de associação
     def verificar(conexao)
@@ -48,6 +51,17 @@ RSpec.describe Conexao do
         expect(verificar(conexao)).to include(['Cleartext-Password', ':=', 'segredo2'])
       end
 
+      it 'recria a linha da senha quando só o usuário muda' do
+        ConexaoVerificarAtributo.where(conexao_id: conexao.id, atributo: 'Cleartext-Password').delete_all
+
+        conexao.update!(usuario: 'cliente_renomeado')
+
+        expect(verificar(conexao)).to contain_exactly(
+          ['Cleartext-Password', ':=', 'segredo1'],
+          ['Mikrotik-Host-Ip', '==', '192.0.2.50']
+        )
+      end
+
       it 'troca as linhas pelas de fibra quando a conexão muda para um ponto de fibra' do
         conexao.update!(ponto: ponto_fibra)
 
@@ -74,9 +88,9 @@ RSpec.describe Conexao do
       end
 
       it 'atualiza o Calling-Station-Id quando o MAC muda' do
-        conexao.update!(mac: '02:00:00:00:00:02')
+        conexao.update!(mac: '02:00:00:eF:Ab:02')
 
-        expect(verificar(conexao)).to include(['Calling-Station-Id', '==', '02:00:00:00:00:02'])
+        expect(verificar(conexao)).to include(['Calling-Station-Id', '==', '02:00:00:eF:Ab:02'])
       end
 
       it 'atualiza o ip da resposta quando o ip muda' do
@@ -114,6 +128,40 @@ RSpec.describe Conexao do
         conexao.update!(velocidade: '')
 
         expect(enviar(conexao)).to be_empty
+      end
+    end
+
+    context 'quando as linhas foram apagadas e a conexão é integrada' do
+      def integrar_sem_linhas(ponto)
+        conexao = create(:conexao, ponto: ponto, velocidade: '5M/20M', **atributos_da_conexao)
+        ConexaoVerificarAtributo.where(conexao_id: conexao.id).delete_all
+        ConexaoEnviarAtributo.where(conexao_id: conexao.id).delete_all
+
+        described_class.find(conexao.id).integrar
+        conexao
+      end
+
+      it 'em rádio recria a senha, o ip do hotspot e o limite de velocidade' do
+        conexao = integrar_sem_linhas(ponto_radio)
+
+        expect(verificar(conexao)).to contain_exactly(
+          ['Cleartext-Password', ':=', 'segredo1'],
+          ['Mikrotik-Host-Ip', '==', '192.0.2.50']
+        )
+        expect(enviar(conexao)).to contain_exactly(['Mikrotik-Rate-Limit', '=', '5M/20M'])
+      end
+
+      it 'em fibra recria a senha, o MAC, o ip fixo e o limite de velocidade' do
+        conexao = integrar_sem_linhas(ponto_fibra)
+
+        expect(verificar(conexao)).to contain_exactly(
+          ['Cleartext-Password', ':=', 'segredo1'],
+          ['Calling-Station-Id', '==', mac]
+        )
+        expect(enviar(conexao)).to contain_exactly(
+          ['Framed-IP-Address', ':=', '192.0.2.50'],
+          ['Mikrotik-Rate-Limit', '=', '5M/20M']
+        )
       end
     end
 

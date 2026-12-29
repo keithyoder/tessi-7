@@ -97,25 +97,99 @@ RSpec.describe Conexao, '#desconectar' do
     end
   end
 
-  context 'quando não há sessão ativa' do
+  context 'quando o ponto e o plano mudam no mesmo salvamento' do
     let(:ponto) { create(:ponto, :radio, servidor: servidor) }
-    let(:resposta_print) { [[{ '!done' => nil }]] }
+    let(:ponto_novo) { create(:ponto, :fibra, servidor: outro_servidor) }
 
-    it 'ainda assim envia o remove, com o id vazio' do
-      conexao.desconectar
+    it 'envia a desconexão somente ao roteador do novo ponto, com os comandos da nova tecnologia' do
+      expect(conexao.servidor).to eq(servidor)
 
-      expect(chamadas.last[:command]).to eq(['/ip/hotspot/active/remove', '=.id='])
+      conexao.update!(ponto: ponto_novo, plano: create(:plano))
+
+      expect(chamadas.pluck(:host).uniq).to eq(['192.0.2.2'])
+      expect(chamadas.map { |c| c[:command].first }).to eq(%w[/ppp/active/print /ppp/active/remove])
     end
   end
 
-  context 'quando o roteador recusa a conexão' do
+  context 'quando a situação de inadimplência muda' do
     let(:ponto) { create(:ponto, :radio, servidor: servidor) }
 
-    before { allow(MTik).to receive(:command).and_raise(Errno::ECONNREFUSED) }
+    it 'desconecta a sessão no servidor do ponto' do
+      conexao.update!(inadimplente: true)
 
-    it 'não levanta erro' do
-      expect { conexao.desconectar }.not_to raise_error
-      expect(MTik).to have_received(:command).once
+      expect(chamadas).to eq(
+        [
+          acesso_ao_roteador(['/ip/hotspot/active/print', '?user=cliente_teste']),
+          acesso_ao_roteador(['/ip/hotspot/active/remove', '=.id=*1A'])
+        ]
+      )
+    end
+  end
+
+  context 'quando o bloqueio muda' do
+    let(:ponto) { create(:ponto, :fibra, servidor: servidor) }
+
+    # O atendimento aberto no bloqueio usa a classificação 22 e o usuário 1, fixos no código
+    before do
+      create(:classificacao, id: 22)
+      create(:user, :admin, id: 1)
+    end
+
+    it 'desconecta a sessão ao bloquear e de novo ao liberar' do
+      conexao.update!(bloqueado: true)
+      conexao.update!(bloqueado: false)
+
+      sessao_removida = [
+        acesso_ao_roteador(['/ppp/active/print', '=.proplist=.id', '?name=cliente_teste']),
+        acesso_ao_roteador(['/ppp/active/remove', '=.id=*1A'])
+      ]
+      expect(chamadas).to eq(sessao_removida * 2)
+    end
+  end
+
+  context 'quando não há sessão ativa' do
+    let(:resposta_print) { [[{ '!done' => nil }]] }
+
+    context 'com um ponto de rádio' do
+      let(:ponto) { create(:ponto, :radio, servidor: servidor) }
+
+      it 'ainda assim envia o remove, com o id vazio' do
+        conexao.desconectar
+
+        expect(chamadas.last[:command]).to eq(['/ip/hotspot/active/remove', '=.id='])
+      end
+    end
+
+    context 'com um ponto de fibra' do
+      let(:ponto) { create(:ponto, :fibra, servidor: servidor) }
+
+      it 'ainda assim envia o remove, com o id vazio' do
+        conexao.desconectar
+
+        expect(chamadas.last[:command]).to eq(['/ppp/active/remove', '=.id='])
+      end
+    end
+  end
+
+  context 'quando o roteador não responde' do
+    { radio: '/ip/hotspot/active/print', fibra: '/ppp/active/print' }.each do |tecnologia, comando|
+      [Errno::ECONNREFUSED, Errno::EHOSTUNREACH, MTik::Error].each do |erro|
+        context "com #{erro} em um ponto de #{tecnologia}" do
+          let(:ponto) { create(:ponto, tecnologia, servidor: servidor) }
+
+          before do
+            allow(MTik).to receive(:command) do |argumentos|
+              chamadas << argumentos
+              raise erro
+            end
+          end
+
+          it 'não levanta erro e não tenta remover a sessão' do
+            expect { conexao.desconectar }.not_to raise_error
+            expect(chamadas.map { |c| c[:command].first }).to eq([comando])
+          end
+        end
+      end
     end
   end
 

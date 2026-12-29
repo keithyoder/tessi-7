@@ -66,7 +66,7 @@ module Devices
     end
 
     def atualizar!
-      attrs = { last_seen_at: Time.current }
+      attrs = {}
 
       if (info = system_info)
         attrs[:firmware]   = info['version']
@@ -81,7 +81,11 @@ module Devices
         end
       end
 
-      novo_serial = routerboard_info&.dig('serial-number')
+      placa = routerboard_info
+      # Sem credenciais ou sem resposta, o equipamento não foi visto
+      attrs[:last_seen_at] = Time.current if info || placa
+
+      novo_serial = placa&.dig('serial-number')
       if novo_serial.present? && serial_number.present? && novo_serial != serial_number
         return substituir_hardware!(novo_serial)
       end
@@ -103,7 +107,8 @@ module Devices
     def default_password = deviceable.try(:senha)
 
     # Serial mudou => hardware físico foi trocado. Desassocia o device antigo
-    # (preservando seu histórico) e cria um device novo para o mesmo deviceable.
+    # (preservando seu histórico) e cria um device novo para o mesmo deviceable,
+    # com as credenciais próprias do antigo: o dono pode não ter nenhuma.
     def substituir_hardware!(novo_serial)
       alvo = deviceable
       Rails.logger.warn(
@@ -113,7 +118,7 @@ module Devices
 
       update!(deviceable: nil)
 
-      novo = Devices::Mikrotik.create!(deviceable: alvo, serial_number: novo_serial)
+      novo = Devices::Mikrotik.create!(deviceable: alvo, serial_number: novo_serial, usuario:, senha:)
       novo.atualizar!
     end
   end

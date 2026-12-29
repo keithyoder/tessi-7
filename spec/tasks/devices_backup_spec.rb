@@ -33,6 +33,14 @@ RSpec.describe 'devices:backup' do # rubocop:disable RSpec/DescribeClass
     expect(Devices::Ubiquiti::BackupService).not_to have_received(:new)
   end
 
+  it 'continua tentando o backup de outro dono sem ip' do
+    device = create(:ubiquiti_device, deviceable: create(:enlace).ponta_a)
+
+    expect(device.ip).to eq('')
+    expect { tarefa.invoke }.to output(/Enlace: .*salvo/).to_stdout
+    expect(Devices::Ubiquiti::BackupService).to have_received(:new).with(device)
+  end
+
   it 'não tenta backup de um device genérico' do
     create(:generico_device, deviceable: create(:switch))
 

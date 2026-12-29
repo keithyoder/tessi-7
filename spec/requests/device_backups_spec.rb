@@ -56,6 +56,26 @@ RSpec.describe 'Backups de devices', type: :request do
     end
   end
 
+  context 'com um Servidor como dono' do
+    let(:dono) { create(:servidor, ip: '192.0.2.72') }
+
+    it 'volta para o servidor' do
+      get device_backup_path(device, backup)
+
+      expect(link_voltar).to eq(servidor_path(dono))
+    end
+  end
+
+  context 'com uma Conexao como dona' do
+    let(:dono) { create(:conexao, ip: '192.0.2.73') }
+
+    it 'volta para a conexão' do
+      get device_backup_path(device, backup)
+
+      expect(link_voltar).to eq(conexao_path(dono))
+    end
+  end
+
   context 'com uma ponta de enlace como dona' do
     let(:dono) { create(:enlace).ponta_a }
 

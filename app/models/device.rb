@@ -49,6 +49,8 @@ class Device < ApplicationRecord
   # (ex.: SNMP) devem responder nil em vez de levantar NoMethodError.
   # Subclasses com store_accessor :properties, ... sobrescrevem estes.
   def signal = nil
+  def noise = nil
+  def conectados = nil
   def ssid = nil
   def frequencia = nil
   def canal_tamanho = nil

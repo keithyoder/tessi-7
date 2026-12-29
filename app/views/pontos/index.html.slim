@@ -9,7 +9,7 @@ turbo-frame id=id_frame
           |  pontos encontrados
 
       .d-flex.gap-2
-        = link_to new_ponto_path, class: 'btn btn-primary'
+        = link_to new_ponto_path, class: 'btn btn-primary', data: { turbo_frame: '_top' }
           i.bi.bi-plus-lg.me-1
           | Novo Ponto
 

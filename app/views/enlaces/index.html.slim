@@ -2,7 +2,7 @@
   - if incorporado?
     .d-flex.justify-content-between.align-items-center.mb-3
       h5.mb-0 Enlaces
-      = link_to new_enlace_path, class: 'btn btn-sm btn-primary'
+      = link_to new_enlace_path, class: 'btn btn-sm btn-primary', data: { turbo_frame: '_top' }
         i.bi.bi-plus-lg.me-1
         | Novo Enlace
   - else

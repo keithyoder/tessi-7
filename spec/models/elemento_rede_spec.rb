@@ -42,6 +42,12 @@ RSpec.describe ElementoRede do
     expect(described_class.find(create(:olt, ip: '192.0.2.5', ipv6: '2001:db8::5').id)).to be_valid
   end
 
+  it 'ignora espaços em volta do endereço' do
+    expect(build(:olt, ip: ' 192.0.2.5 ', ipv6: " 2001:db8::5\n")).to be_valid.and have_attributes(
+      ip: IPAddr.new('192.0.2.5'), ipv6: IPAddr.new('2001:db8::5')
+    )
+  end
+
   it 'usa as rotas e os parâmetros de ElementoRede em todos os tipos' do
     expect([Switch, Olt, Roteador, Radio].map(&:model_name).uniq).to eq([described_class.model_name])
     expect(described_class.model_name).to have_attributes(param_key: 'elemento_rede', route_key: 'elementos_rede')
@@ -82,6 +88,39 @@ RSpec.describe ElementoRede do
       create(:generico_device, deviceable: elemento)
 
       expect { create(:generico_device, deviceable: elemento) }.to raise_error(ActiveRecord::RecordNotUnique)
+    end
+  end
+
+  # Uma corrida real precisaria de duas conexões sem a transação da spec; aqui
+  # se verifica que os locks são pedidos, e na ordem certa
+  describe 'locks' do
+    def locks_e_vinculos(&)
+      consultas = []
+      registrar = ->(*, dados) { consultas << dados[:sql] if dados[:sql].match?(/FOR UPDATE|UPDATE "devices"/) }
+      ActiveSupport::Notifications.subscribed(registrar, 'sql.active_record', &)
+      consultas.map { |sql| "#{sql.end_with?('FOR UPDATE') ? 'lock' : 'update'} #{sql[/(devices|elementos_rede)/]}" }
+    end
+
+    let!(:elemento) { described_class.find(create(:switch).id) }
+    let!(:device) { create(:generico_device) }
+
+    it 'bloqueia o nó e o device escolhido antes de vinculá-lo' do
+      expect(locks_e_vinculos { elemento.update!(device_id: device.id) })
+        .to eq(['lock elementos_rede', 'lock devices', 'update devices'])
+    end
+
+    it 'bloqueia o nó antes de desvincular o device na exclusão' do
+      device.update!(deviceable: elemento)
+
+      expect(locks_e_vinculos { elemento.destroy! }).to eq(['lock elementos_rede', 'update devices'])
+    end
+
+    it 'não vincula um device a um nó já excluído' do
+      described_class.where(id: elemento.id).delete_all
+
+      expect(elemento.update(device_id: device.id)).to be(false)
+      expect(elemento.errors.full_messages).to eq(['Este elemento foi excluído por outra pessoa.'])
+      expect(device.reload.deviceable_id).to be_nil
     end
   end
 

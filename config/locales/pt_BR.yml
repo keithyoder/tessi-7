@@ -24,11 +24,17 @@ pt-BR:
         snmp_porta: "Porta SNMP"
         snmp_versao: "Versão SNMP"
         type: "Tipo"
+      ponto:
+        device_id: "Dispositivo"
     errors:
       models:
         elemento_rede:
           attributes:
+            base:
+              excluido: "Este elemento foi excluído por outra pessoa."
             device_id:
+              alterado: "foi trocado por outra pessoa depois que esta página foi aberta. Confira a escolha e salve de novo"
+              dados_invalidos: "não pode ser trocado: corrija antes os dados de %{device} (%{motivo})"
               indisponivel: "não está disponível: já foi vinculado a outro cadastro ou não existe mais"
             ip:
               invalid: "não é um endereço IPv4 válido (sem máscara)"
@@ -36,6 +42,10 @@ pt-BR:
               invalid: "não é um endereço IPv6 válido (sem prefixo)"
             snmp_porta:
               in: "deve estar entre 1 e 65535"
+        ponto:
+          attributes:
+            device_id:
+              indisponivel: "não está disponível: pertence a um elemento de rede"
       messages:
         record_invalid: "A validação falhou: %{errors}"
         restrict_dependent_destroy:

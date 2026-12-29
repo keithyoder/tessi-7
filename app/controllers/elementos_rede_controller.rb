@@ -60,7 +60,7 @@ class ElementosRedeController < ApplicationController
   def elemento_rede_params
     params.require(:elemento_rede).permit(
       :nome, :ip, :ipv6, :ativo, :gerenciavel, :snmp_versao, :snmp_porta, :observacoes,
-      :device_id, :novo_device_equipamento_id, :novo_device_mac
+      :device_id, :device_id_original, :novo_device_equipamento_id, :novo_device_mac
     )
   end
 end

@@ -298,6 +298,82 @@ RSpec.describe 'Elementos de rede', type: :request do
       expect(livre.reload.deviceable).to be_nil
     end
 
+    describe 'com o formulário aberto antes de outra pessoa trocar o device' do
+      let(:trocado) { create(:generico_device) }
+
+      def original_no_formulario
+        pagina.at_css("[name='elemento_rede[device_id_original]']")['value'].to_s
+      end
+
+      def abrir_e_trocar(novo)
+        get "/elementos_rede/#{elemento.id}/edit"
+        original = original_no_formulario
+        ElementoRede.find(elemento.id).update!(device_id: novo&.id)
+        original
+      end
+
+      it 'mantém a troca quando só o nome mudou' do
+        original = abrir_e_trocar(trocado)
+
+        atualizar(elemento, nome: 'Switch Beta', device_id: original, device_id_original: original)
+
+        expect(elemento.reload).to have_attributes(nome: 'Switch Beta', device: trocado)
+      end
+
+      it 'mantém o device vinculado a um nó que não tinha nenhum' do
+        elemento.update!(device_id: '')
+        original = abrir_e_trocar(trocado)
+        expect(original).to eq('')
+
+        atualizar(elemento, nome: 'Switch Beta', device_id: '', device_id_original: original)
+
+        expect(elemento.reload).to have_attributes(nome: 'Switch Beta', device: trocado)
+      end
+
+      it 'mostra a troca, e não a escolha antiga, se outro campo é inválido' do
+        original = abrir_e_trocar(trocado)
+
+        atualizar(elemento, nome: '', device_id: original, device_id_original: original)
+
+        expect([selecionado('device_id'), original_no_formulario]).to eq([trocado.id.to_s] * 2)
+      end
+
+      it 'recusa outra escolha até ela ser confirmada', :aggregate_failures do
+        outro = create(:generico_device)
+        original = abrir_e_trocar(trocado)
+
+        atualizar(elemento, device_id: outro.id, device_id_original: original)
+
+        expect(response).to have_http_status(422)
+        expect(pagina.text).to include('Dispositivo foi trocado por outra pessoa')
+        expect(elemento.reload.device).to eq(trocado)
+
+        atualizar(elemento, device_id: outro.id, device_id_original: original_no_formulario)
+        expect(elemento.reload.device).to eq(outro)
+      end
+    end
+
+    describe 'com um device antigo de MAC repetido' do
+      let(:repetido) { build(:generico_device, mac: antigo.mac).tap { |device| device.save!(validate: false) } }
+
+      it 'explica por que não pode ser desvinculado, mas deixa editar o resto', :aggregate_failures do
+        repetido
+
+        atualizar(elemento, device_id: '')
+        expect(response).to have_http_status(422)
+        expect(pagina.text).to include('Dispositivo não pode ser trocado', 'já está em uso')
+
+        atualizar(elemento, device_id: antigo.id, nome: 'Switch Beta')
+        expect(elemento.reload).to have_attributes(nome: 'Switch Beta', device: antigo)
+      end
+
+      it 'explica por que não pode ser vinculado' do
+        expect { criar(type: 'Olt', nome: 'OLT Beta', device_id: repetido.id) }.not_to change(Olt, :count)
+
+        expect(pagina.text).to include('Dispositivo não pode ser trocado', 'já está em uso')
+      end
+    end
+
     it 'não muda o tipo' do
       atualizar(elemento, type: 'Olt', nome: 'Switch Beta')
 
@@ -372,6 +448,19 @@ RSpec.describe 'Elementos de rede', type: :request do
         get caminho
         expect(response).to have_http_status(:ok)
       end
+    end
+
+    it 'não pode ser tomado de um elemento de rede por um ponto', :aggregate_failures do
+      elemento = create(:switch)
+      livre.update!(deviceable: elemento)
+      ponto = create(:ponto, :radio, nome: 'Setor Alfa', ip: '192.0.2.80')
+
+      patch "/pontos/#{ponto.id}", params: { ponto: { nome: 'Setor Beta', device_id: livre.id } }
+
+      expect(response).to have_http_status(422)
+      expect(pagina.text).to include('Dispositivo não está disponível: pertence a um elemento de rede')
+      expect(livre.reload.deviceable).to eq(elemento)
+      expect(ponto.reload.nome).to eq('Setor Alfa')
     end
 
     it 'pode ser escolhido em uma ponta de enlace', :aggregate_failures do

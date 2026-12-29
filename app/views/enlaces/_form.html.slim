@@ -58,7 +58,7 @@
             = ef.input :ip, as: :string, required: false
 
           .col-md-6
-            = ef.input :device_id, collection: @available_devices, label_method: :label_for_select, value_method: :id, include_blank: 'Nenhum', required: false
+            = ef.input :device_id, collection: @available_devices, label_method: :label_for_select, value_method: :id, selected: device_selecionado(ef.object), include_blank: 'Nenhum', required: false
 
   .mt-4
     = f.button :submit, class: 'btn btn-primary'

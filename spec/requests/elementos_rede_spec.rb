@@ -347,6 +347,7 @@ RSpec.describe 'Elementos de rede', type: :request do
         expect(response).to have_http_status(422)
         expect(pagina.text).to include('Dispositivo foi trocado por outra pessoa')
         expect(elemento.reload.device).to eq(trocado)
+        expect(selecionado('device_id')).to eq(outro.id.to_s)
 
         atualizar(elemento, device_id: outro.id, device_id_original: original_no_formulario)
         expect(elemento.reload.device).to eq(outro)
@@ -372,6 +373,17 @@ RSpec.describe 'Elementos de rede', type: :request do
 
         expect(pagina.text).to include('Dispositivo não pode ser trocado', 'já está em uso')
       end
+    end
+
+    it 'volta a mostrar o device atual quando o escolhido é recusado', :aggregate_failures do
+      ocupado = create(:generico_device, deviceable: create(:olt))
+
+      atualizar(elemento, device_id: ocupado.id, device_id_original: antigo.id)
+      expect(pagina.text).to include('Dispositivo não está disponível')
+      expect(selecionado('device_id')).to eq(antigo.id.to_s)
+
+      atualizar(elemento, device_id: selecionado('device_id').to_s, device_id_original: antigo.id)
+      expect(elemento.reload.device).to eq(antigo)
     end
 
     it 'não muda o tipo' do
@@ -454,13 +466,15 @@ RSpec.describe 'Elementos de rede', type: :request do
       elemento = create(:switch)
       livre.update!(deviceable: elemento)
       ponto = create(:ponto, :radio, nome: 'Setor Alfa', ip: '192.0.2.80')
+      atual = create(:ubiquiti_device, deviceable: ponto)
 
       patch "/pontos/#{ponto.id}", params: { ponto: { nome: 'Setor Beta', device_id: livre.id } }
 
       expect(response).to have_http_status(422)
       expect(pagina.text).to include('Dispositivo não está disponível: pertence a um elemento de rede')
       expect(livre.reload.deviceable).to eq(elemento)
-      expect(ponto.reload.nome).to eq('Setor Alfa')
+      expect(ponto.reload).to have_attributes(nome: 'Setor Alfa', device: atual)
+      expect(pagina.at_css("[name='ponto[device_id]'] option[selected]")&.[]('value')).to eq(atual.id.to_s)
     end
 
     it 'pode ser escolhido em uma ponta de enlace', :aggregate_failures do

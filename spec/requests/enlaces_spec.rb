@@ -453,6 +453,7 @@ RSpec.describe 'Enlaces', type: :request do
 
       expect(response).to have_http_status(422)
       expect(pagina.at_css('.invalid-feedback').text).to include('não está disponível: pertence a um elemento de rede')
+      expect(valor_do_campo('enlace[extremidades_attributes][0][device_id]')).to eq(atual.id.to_s)
       expect(do_elemento.reload.deviceable).to eq(elemento)
       expect(atual.reload.deviceable).to eq(enlace.ponta_a)
       expect(enlace.reload.canal).to eq('36')

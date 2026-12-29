@@ -39,7 +39,8 @@
       = f.hidden_field :device_id_original, value: elemento.device&.id
       .row.g-3
         .col-12.col-md-6
-          = f.input :device_id, collection: opcoes_de_device(elemento), include_blank: 'Nenhum', required: false, \
+          = f.input :device_id, collection: opcoes_de_device(elemento), selected: device_selecionado(elemento), \
+            include_blank: 'Nenhum', required: false, \
             hint: 'Ao trocar, o dispositivo anterior é desvinculado e continua cadastrado com seus backups', \
             input_html: { data: { dispositivo_target: 'escolha', action: 'change->dispositivo#alternar' } }
       .row.g-3 data-dispositivo-target="novo"

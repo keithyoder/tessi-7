@@ -17,6 +17,12 @@ class SacController < ApplicationController
     redirect_to sac_path(expirou: 1, anchor: 'liberar'), status: :see_other
   end
 
+  # Quem pede outro formato (aplicativos, por exemplo) recebe 406. O log
+  # recebe um registro informativo, em vez de um erro com a pilha de chamadas
+  rescue_from ActionController::UnknownFormat do
+    head :not_acceptable
+  end
+
   def inadimplencia
     @vencimento = primeira_fatura_vencida
     @suspensao = @vencimento + 15.days if @vencimento

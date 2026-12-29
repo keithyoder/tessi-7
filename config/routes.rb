@@ -134,6 +134,12 @@ Rails.application.routes.draw do # rubocop:disable Metrics/BlockLength
 
   # SAC
   get 'sac', to: 'sac#suspensao'
+  # Pública de propósito: sem login e sem CSRF, porque não lê a requisição nem altera nada. O roteador
+  # pode mandar o cliente para cá com POST. Responde na rota, sem controller, para o corpo não ir para
+  # o log. O endereço é relativo para manter o protocolo (http ou https) usado pelo cliente.
+  post 'sac', to: lambda { |_env|
+    [303, { 'location' => '/sac', 'cache-control' => 'no-store', 'x-robots-tag' => 'noindex, nofollow' }, []]
+  }
   get 'sac/inadimplencia'
   get 'sac/suspensao'
   post 'sac/liberar'

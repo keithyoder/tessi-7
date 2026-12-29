@@ -10,7 +10,10 @@ module Devices
     # roteadores fora do ar segurarem o MonitorarServidoresJob por vários minutos.
     CONN_TIMEOUT = 5
 
-    def mk_command(command)
+    # Sem isto a gem cancela a consulta ao chegar a 1000 respostas
+    SEM_LIMITE = 0
+
+    def mk_command(command, **opcoes)
       return unless effective_user.present? && effective_password.present?
 
       MTik.command(
@@ -20,7 +23,8 @@ module Devices
         use_ssl: true,
         unencrypted_plaintext: true,
         conn_timeout: CONN_TIMEOUT,
-        command:
+        command:,
+        **opcoes
       )
     end
 
@@ -39,13 +43,13 @@ module Devices
     end
 
     def ppp_users
-      contar_registros(mk_command('/ppp/active/print'))&.to_s
+      contar_registros(mk_command('/ppp/active/print', limit: SEM_LIMITE))&.to_s
     rescue StandardError => e
       e.message
     end
 
     def hotspot_users
-      contar_registros(mk_command('/ip/hotspot/active/print'))&.to_s
+      contar_registros(mk_command('/ip/hotspot/active/print', limit: SEM_LIMITE))&.to_s
     rescue StandardError => e
       e.message
     end

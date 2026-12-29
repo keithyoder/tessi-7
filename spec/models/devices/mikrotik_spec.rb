@@ -71,6 +71,21 @@ RSpec.describe Devices::Mikrotik do
 
         expect(MTik).to have_received(:command).with(hash_including(conn_timeout: 5)).at_least(:once)
       end
+
+      it 'retira o limite de respostas somente das contagens de usuários' do
+        limites = {}
+        allow(MTik).to receive(:command) do |argumentos|
+          limites[argumentos[:command]] = argumentos.fetch(:limit, :padrao)
+          respostas.fetch(argumentos[:command])
+        end
+
+        device.atualizar!
+
+        expect(limites).to eq(
+          '/system/resource/print' => :padrao, '/system/routerboard/print' => :padrao,
+          '/ppp/active/print' => 0, '/ip/hotspot/active/print' => 0
+        )
+      end
     end
 
     context 'quando o roteador não responde' do

@@ -172,10 +172,18 @@ RSpec.describe Conexao do
         expect(verificar(conexao)).to include(['Mikrotik-Host-Ip', '==', ''])
       end
 
-      it 'em fibra envia o ip vazio' do
+      it 'em fibra não envia ip' do
         conexao = create(:conexao, ponto: ponto_fibra, **atributos_da_conexao, ip: nil)
 
-        expect(enviar(conexao)).to contain_exactly(['Framed-IP-Address', ':=', ''])
+        expect(enviar(conexao)).to be_empty
+      end
+
+      it 'em fibra apaga o ip enviado quando ele é removido' do
+        conexao = create(:conexao, ponto: ponto_fibra, **atributos_da_conexao)
+
+        conexao.update!(ip: nil)
+
+        expect(enviar(conexao)).to be_empty
       end
     end
 
@@ -184,14 +192,7 @@ RSpec.describe Conexao do
 
       before { ponto_radio.update!(tecnologia: :Fibra) }
 
-      it 'não reescreve as linhas das conexões' do
-        expect(verificar(conexao)).to include(['Mikrotik-Host-Ip', '==', '192.0.2.50'])
-        expect(enviar(conexao)).to be_empty
-      end
-
-      it 'reescreve as linhas ao integrar a conexão' do
-        described_class.find(conexao.id).integrar
-
+      it 'reescreve as linhas das conexões' do
         expect(verificar(conexao)).to contain_exactly(
           ['Cleartext-Password', ':=', 'segredo1'],
           ['Calling-Station-Id', '==', mac]

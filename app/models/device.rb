@@ -53,6 +53,8 @@ class Device < ApplicationRecord
   def rx_rate = nil
 
   def ip
+    return if deviceable.nil?
+
     deviceable.ip.to_s
   end
 

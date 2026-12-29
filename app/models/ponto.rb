@@ -78,6 +78,9 @@ class Ponto < ApplicationRecord
     'LiteAP GPS' => 'liteapGPS'
   }
 
+  # O FreeRADIUS exige atributos diferentes para rádio e fibra
+  after_update :reescrever_radius_das_conexoes, if: :saved_change_to_tecnologia?
+
   # Validations
   validates :nome, presence: true
   validates :ip, presence: true
@@ -171,5 +174,11 @@ class Ponto < ApplicationRecord
 
     Device.find(new_id).update!(deviceable: self)
     reload_device
+  end
+
+  private
+
+  def reescrever_radius_das_conexoes
+    conexoes.find_each(&:reescrever_enderecos)
   end
 end

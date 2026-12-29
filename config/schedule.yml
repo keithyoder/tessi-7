@@ -1,6 +1,6 @@
 # config/schedule.yml
 monitorar_servidores:
-  cron: "*/15 * * * *"
+  cron: "*/5 * * * *"
   class: "MonitorarServidoresJob"
   queue: default
 suspensao_automatica:

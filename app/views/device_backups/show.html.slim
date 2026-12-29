@@ -6,7 +6,7 @@ p
   code = @backup.checksum.first(12)
 
 .btn-group.mb-3
-  = link_to @device.deviceable, class: 'btn btn-sm btn-secondary'
+  = link_to caminho_do_dono(@device), class: 'btn btn-sm btn-secondary'
     i.bi.bi-arrow-left
     |  Voltar
   = link_to download_device_backup_path(@device, @backup), class: 'btn btn-sm btn-secondary', data: { turbo: false }

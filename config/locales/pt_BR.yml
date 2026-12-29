@@ -10,6 +10,8 @@ pt-BR:
         contrato: "Contrato"
         conexao: "Conexão"
         fatura: "Fatura"
+      elemento_rede:
+        enlace_extremidades: "Enlaces"
     errors:
       messages:
         record_invalid: "A validação falhou: %{errors}"

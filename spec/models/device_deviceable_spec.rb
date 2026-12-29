@@ -83,11 +83,46 @@ RSpec.describe Device do
       )
     end
 
+    # As extremidades ainda não aceitam ElementoRede; a leitura já não pode quebrar
+    it 'com um ElementoRede na ponta, usa o nome dele e não tem nome de servidor' do
+      extremidade = extremidade_de(servidor)
+      extremidade.infraestrutura = create(:switch, nome: 'Nó Gama')
+      extremidade.save!(validate: false)
+
+      expect(device_de(extremidade)).to have_attributes(name: 'Enlace: Nó Gama (A)', servidor_nome: nil)
+    end
+
     it 'devolve ip vazio quando a extremidade não tem ip, sem usar o da infraestrutura' do
       device = device_de(extremidade_de(ponto, ip: nil))
 
       expect(device.ip).to eq('')
     end
+  end
+
+  context 'com um ElementoRede como dono' do
+    it 'usa o nome e o ip do elemento e não tem nome de servidor' do
+      %i[switch olt roteador radio].each do |tipo|
+        device = device_de(create(tipo, nome: 'Nó Gama', ip: '192.0.2.40'))
+
+        expect(device).to have_attributes(name: 'Nó Gama', ip: '192.0.2.40', servidor_nome: nil)
+        expect(device.deviceable_type).to eq('ElementoRede')
+      end
+    end
+
+    it 'devolve ip vazio quando o elemento não tem ip' do
+      expect(device_de(create(:olt)).ip).to eq('')
+    end
+
+    it 'não é ap nem concentrador' do
+      expect(device_de(create(:switch))).to have_attributes(ap?: false, concentrador?: false)
+    end
+  end
+
+  it 'não aceita dono de outro tipo' do
+    device = build(:ubiquiti_device, deviceable: create(:plano))
+
+    expect(device).not_to be_valid
+    expect(device.errors).to include(:deviceable_type)
   end
 
   context 'sem dono' do

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_28_150000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_29_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -221,6 +221,20 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_28_150000) do
     t.index ["mac"], name: "index_devices_on_mac"
     t.index ["properties"], name: "index_devices_on_properties", using: :gin
     t.index ["type"], name: "index_devices_on_type"
+  end
+
+  create_table "elementos_rede", force: :cascade do |t|
+    t.string "type", null: false
+    t.string "nome", null: false
+    t.inet "ip"
+    t.inet "ipv6"
+    t.boolean "ativo", default: true, null: false
+    t.boolean "gerenciavel", default: true, null: false
+    t.text "observacoes"
+    t.string "snmp_versao"
+    t.integer "snmp_porta"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
   end
 
   create_table "enlace_extremidades", force: :cascade do |t|

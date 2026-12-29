@@ -12,6 +12,13 @@ namespace :devices do # rubocop:disable Metrics/BlockLength
     resultados = { salvo: [], ignorado: [], falhou: [] }
 
     devices.find_each do |device|
+      # O IP é opcional no ElementoRede: sem ele não há a que se conectar
+      if device.deviceable.is_a?(ElementoRede) && device.ip.blank?
+        resultados[:ignorado] << device
+        puts "  #{device.name.ljust(30)} ignorado (sem IP)"
+        next
+      end
+
       result = Devices::BackupService.for(device).call
       label  = device.name.ljust(30)
 

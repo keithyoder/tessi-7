@@ -1,5 +1,5 @@
-h1 Backups — #{@ponto.nome}
-p #{@ponto.ip} · #{@ponto.equipamento}
+h1 Backups — #{@device.name || @device.label_for_select}
+p = [@device.ip, @device.equipamento&.descricao].compact_blank.join(' · ')
 
 table
   thead

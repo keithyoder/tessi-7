@@ -126,11 +126,13 @@ module Devices
 
     private
 
-    def default_user     = deviceable&.usuario
-    def default_password = deviceable&.senha
+    # Nem todo dono tem credenciais (ElementoRede e EnlaceExtremidade não têm)
+    def default_user     = deviceable.try(:usuario)
+    def default_password = deviceable.try(:senha)
 
     # Serial mudou => hardware físico foi trocado. Desassocia o device antigo
-    # (preservando seu histórico) e cria um device novo para o mesmo deviceable.
+    # (preservando seu histórico) e cria um device novo para o mesmo deviceable,
+    # com as credenciais próprias do antigo: o dono pode não ter nenhuma.
     def substituir_hardware!(novo_serial)
       alvo = deviceable
       Rails.logger.warn(
@@ -140,7 +142,7 @@ module Devices
 
       update!(deviceable: nil)
 
-      novo = Devices::Mikrotik.create!(deviceable: alvo, serial_number: novo_serial)
+      novo = Devices::Mikrotik.create!(deviceable: alvo, serial_number: novo_serial, usuario:, senha:)
       novo.atualizar!
     end
   end

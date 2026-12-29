@@ -38,13 +38,19 @@ class Device < ApplicationRecord
 
   scope :unlinked, -> { where(deviceable_id: nil) }
 
-  validates :deviceable_type, inclusion: { in: %w[Ponto Conexao EnlaceExtremidade Servidor] }, allow_nil: true
+  # Em branco vira NULL, senão a unicidade recusaria o segundo device sem MAC
+  normalizes :mac, with: ->(mac) { mac.presence }
+
+  validates :deviceable_type, inclusion: { in: %w[Ponto Conexao EnlaceExtremidade Servidor ElementoRede] },
+                              allow_nil: true
   validates :mac, uniqueness: true, allow_nil: true
 
   # Leituras de telemetria — subclasses que ainda não implementaram coleta
   # (ex.: SNMP) devem responder nil em vez de levantar NoMethodError.
   # Subclasses com store_accessor :properties, ... sobrescrevem estes.
   def signal = nil
+  def noise = nil
+  def conectados = nil
   def ssid = nil
   def frequencia = nil
   def canal_tamanho = nil
@@ -60,20 +66,20 @@ class Device < ApplicationRecord
 
   def name
     case deviceable
-    when Servidor, Ponto then deviceable.nome
+    when Servidor, Ponto, ElementoRede then deviceable.nome
     when Conexao then "#{deviceable.pessoa.nome} #{deviceable.observacao.to_s.first(10)}".strip
     when EnlaceExtremidade then "Enlace: #{deviceable.infraestrutura} (#{deviceable.posicao})"
     end
   end
 
+  # nil quando o dono (ou o nó na ponta do enlace) não pertence a um Servidor
   def servidor_nome
-    case deviceable
-    when Servidor then deviceable.nome
-    when Ponto then deviceable.servidor.nome
-    when Conexao then deviceable.ponto.servidor.nome
-    when EnlaceExtremidade
-      infra = deviceable.infraestrutura
-      infra.is_a?(Servidor) ? infra.nome : infra.servidor.nome
+    dono = deviceable.is_a?(EnlaceExtremidade) ? deviceable.infraestrutura : deviceable
+
+    case dono
+    when Servidor then dono.nome
+    when Ponto then dono.servidor.nome
+    when Conexao then dono.ponto.servidor.nome
     end
   end
 

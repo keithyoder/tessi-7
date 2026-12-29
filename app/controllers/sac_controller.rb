@@ -8,13 +8,27 @@ class SacController < ApplicationController
 
   skip_before_action :authenticate_user!
   skip_authorization_check
+  # Somente `entrada`, que não altera nada: `liberar` precisa continuar protegida
+  skip_forgery_protection only: :entrada
   before_action :nao_armazenar_nem_indexar
-  before_action :set_situacao
+  before_action :set_situacao, except: :entrada
 
   # Página expirada ou pedido forjado: volta à página, sem liberar
   rescue_from ActionController::InvalidAuthenticityToken do
     nao_armazenar_nem_indexar
     redirect_to sac_path(expirou: 1, anchor: 'liberar'), status: :see_other
+  end
+
+  # Quem pede outro formato (aplicativos, por exemplo) recebe 406, sem erro no log
+  rescue_from ActionController::UnknownFormat do
+    head :not_acceptable
+  end
+
+  # O roteador pode mandar o cliente para cá com POST. Não usa os parâmetros nem altera nada.
+  # `head` com endereço relativo, e não `redirect_to`: com `assume_ssl`, este sempre mandaria
+  # para https, e o cliente suspenso que chegou por http pode não conseguir abrir.
+  def entrada
+    head :see_other, location: sac_path
   end
 
   def inadimplencia

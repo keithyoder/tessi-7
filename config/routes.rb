@@ -134,6 +134,7 @@ Rails.application.routes.draw do # rubocop:disable Metrics/BlockLength
 
   # SAC
   get 'sac', to: 'sac#suspensao'
+  post 'sac', to: 'sac#entrada'
   get 'sac/inadimplencia'
   get 'sac/suspensao'
   post 'sac/liberar'

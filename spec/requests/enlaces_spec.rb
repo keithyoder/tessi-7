@@ -126,9 +126,12 @@ RSpec.describe 'Enlaces', type: :request do
     end
 
     it 'lista só os enlaces do servidor, em qualquer das pontas, sem layout' do
+      create(:enlace, infraestrutura_a: create(:ponto, nome: 'Setor Teta', ip: '192.0.2.9'),
+                      infraestrutura_b: servidor)
+
       abrir_aba({ servidor_id: servidor.id }, "servidor_#{servidor.id}_enlaces")
 
-      expect(nomes_listados).to eq(['Concentrador Alfa ↔ Setor Beta'])
+      expect(nomes_listados).to contain_exactly('Concentrador Alfa ↔ Setor Beta', 'Setor Teta ↔ Concentrador Alfa')
       expect(pagina.at_css("turbo-frame#servidor_#{servidor.id}_enlaces")).to be_present
       expect(response.body).not_to include('<!DOCTYPE', 'enlaces encontrados', 'q[tecnologia_eq]')
     end
@@ -159,10 +162,40 @@ RSpec.describe 'Enlaces', type: :request do
       expect(nomes_listados).to eq([do_servidor.reload.to_s])
     end
 
+    it 'mostra uma só vez o enlace com o mesmo servidor nas duas pontas' do
+      repetido = create(:servidor, nome: 'Concentrador Iota', ip: '192.0.2.10')
+      create(:enlace, infraestrutura_a: repetido, infraestrutura_b: repetido)
+
+      abrir_aba({ servidor_id: repetido.id }, "servidor_#{repetido.id}_enlaces")
+
+      expect(nomes_listados).to eq(['Concentrador Iota ↔ Concentrador Iota'])
+    end
+
     it 'oferece a criação de um novo enlace' do
       abrir_aba({ servidor_id: servidor.id }, "servidor_#{servidor.id}_enlaces")
 
       expect(pagina.at_css("a[href='/enlaces/new']")).to be_present
+    end
+  end
+
+  describe 'páginas que embutem a aba' do
+    before do
+      ping = instance_double(Net::Ping::External, ping?: false)
+      allow(Net::Ping::External).to receive(:new).and_return(ping)
+    end
+
+    it 'carrega sob demanda os enlaces na página do servidor' do
+      get "/servidores/#{servidor.id}"
+
+      frame = pagina.at_css("turbo-frame#servidor_#{servidor.id}_enlaces")
+      expect(frame.to_h).to include('src' => "/enlaces?servidor_id=#{servidor.id}", 'loading' => 'lazy')
+    end
+
+    it 'carrega sob demanda os enlaces na página do ponto' do
+      get "/pontos/#{ponto.id}"
+
+      frame = pagina.at_css("turbo-frame#ponto_#{ponto.id}_enlaces")
+      expect(frame.to_h).to include('src' => "/enlaces?ponto_id=#{ponto.id}", 'loading' => 'lazy')
     end
   end
 
@@ -190,6 +223,16 @@ RSpec.describe 'Enlaces', type: :request do
       expect(pagina.at_css("a[href='/servidores/#{servidor.id}']")).to be_present
       expect(pagina.at_css("a[href='/pontos/#{ponto.id}']")).to be_present
       expect(pagina.at_css("a[href='https://192.0.2.11']")).to be_present
+    end
+
+    it 'mostra a descrição do equipamento de cada device' do
+      equipamento = create(:equipamento, modelo: 'Rocket M5')
+      Devices::Ubiquiti.create!(deviceable: enlace.ponta_a, equipamento: equipamento)
+
+      get "/enlaces/#{enlace.id}"
+
+      rotulo = pagina.css('dt').find { |dt| dt.text.squish == 'Equipamento' }
+      expect(rotulo.next_element.text.squish).to eq(equipamento.descricao.squish)
     end
 
     it 'mostra a cor da fibra, sem os campos de rádio' do
@@ -276,6 +319,21 @@ RSpec.describe 'Enlaces', type: :request do
       expect(valor_do_campo('enlace[observacoes]')).to eq('Enlace de teste')
     end
 
+    it 'cria um enlace de fibra, com a cor e sem o canal' do
+      post '/enlaces', params: { enlace: parametros.merge(tecnologia: 'Fibra') }
+
+      expect(Enlace.last).to have_attributes(tecnologia: 'Fibra', fibra_cor: 'azul', canal: nil)
+      expect(response).to redirect_to("/enlaces/#{Enlace.last.id}")
+    end
+
+    # Comportamento atual, um defeito: mesmo recusado, o formulário grava o tipo no device
+    it 'grava o deviceable_type no device mesmo quando é inválido', :aggregate_failures do
+      post '/enlaces', params: { enlace: parametros.merge(capacidade_bytes: '0') }
+
+      expect(response).to have_http_status(422)
+      expect(livre.reload).to have_attributes(deviceable_type: 'EnlaceExtremidade', deviceable_id: nil)
+    end
+
     it 'não permite criar sem permissão' do
       sign_in create(:user, :tecnico_n1)
 
@@ -289,6 +347,7 @@ RSpec.describe 'Enlaces', type: :request do
       livre = Devices::Ubiquiti.create!(mac: '02:00:00:00:00:01')
       vinculado = Devices::Ubiquiti.create!(mac: '02:00:00:00:00:02', deviceable: enlace.ponta_a)
       Devices::Ubiquiti.create!(mac: '02:00:00:00:00:03', deviceable: create(:ponto, ip: '192.0.2.7'))
+      enlace.ponta_b.update!(ip: '192.0.2.31')
 
       get "/enlaces/#{enlace.id}/edit"
 
@@ -297,11 +356,24 @@ RSpec.describe 'Enlaces', type: :request do
       expect(valor_do_campo('enlace[canal]')).to eq('36')
       expect(valor_do_campo('enlace[capacidade_bytes]')).to eq('300000000')
       expect(valor_do_campo('enlace[observacoes]')).to eq('Antena de teste')
+      expect(valor_do_campo('enlace[sinal_normal]')).to eq('-55.5')
+      expect(valor_do_campo('enlace[extremidades_attributes][1][ip]')).to eq('192.0.2.31')
+      tipos = pagina.css('select[data-extremidade-target=tipo]').map { |select| select.at_css('[selected]')['value'] }
+      expect(tipos).to eq(%w[Servidor Ponto])
       expect(valor_do_campo('enlace[extremidades_attributes][0][infraestrutura_id]')).to eq(servidor.id.to_s)
       expect(valor_do_campo('enlace[extremidades_attributes][1][infraestrutura_type]')).to eq('Ponto')
       expect(valor_do_campo('enlace[extremidades_attributes][1][infraestrutura_id]')).to eq(ponto.id.to_s)
       expect(valor_do_campo('enlace[extremidades_attributes][0][device_id]')).to eq(vinculado.id.to_s)
       expect(opcoes_de_device(0)).to eq([livre.id, vinculado.id])
+    end
+  end
+
+  describe 'GET /enlaces/:id/edit de um enlace de fibra' do
+    it 'preenche a cor da fibra' do
+      get "/enlaces/#{outro_enlace.id}/edit"
+
+      expect(valor_do_campo('enlace[tecnologia]')).to eq('Fibra')
+      expect(valor_do_campo('enlace[fibra_cor]')).to eq('verde')
     end
   end
 
@@ -366,6 +438,44 @@ RSpec.describe 'Enlaces', type: :request do
       expect(response).to have_http_status(422)
       expect(enlace.reload).to have_attributes(canal: '36', capacidade_bytes: 300_000_000)
       expect(livre.reload).to have_attributes(deviceable_type: nil, deviceable_id: nil)
+    end
+
+    it 'não permite atualizar sem permissão' do
+      enlace
+      sign_in create(:user, :tecnico_n1)
+
+      atualizar({ canal: '44' })
+
+      expect(response).to redirect_to('/')
+      expect(enlace.reload.canal).to eq('36')
+    end
+
+    it 'altera a cor de um enlace de fibra' do
+      patch "/enlaces/#{outro_enlace.id}", params: { enlace: { fibra_cor: 'azul' } }
+
+      expect(outro_enlace.reload.fibra_cor).to eq('azul')
+    end
+  end
+
+  describe 'DELETE /enlaces/:id' do
+    before { enlace }
+
+    it 'exclui o enlace, as pontas e o device ligado', :aggregate_failures do
+      Devices::Ubiquiti.create!(deviceable: enlace.ponta_a)
+
+      expect { delete "/enlaces/#{enlace.id}" }
+        .to change(Enlace, :count).by(-1)
+        .and change(EnlaceExtremidade, :count).by(-2)
+        .and change(Device, :count).by(-1)
+      expect(response).to redirect_to('/enlaces')
+      expect(flash[:notice]).to match(/translation missing.*pt-BR\.enlaces\.destroy\.sucesso/im)
+    end
+
+    it 'não permite excluir sem permissão' do
+      sign_in create(:user, :tecnico_n2)
+
+      expect { delete "/enlaces/#{enlace.id}" }.not_to change(Enlace, :count)
+      expect(response).to redirect_to('/')
     end
   end
 end

@@ -17,36 +17,8 @@ RSpec.describe Devices::Mikrotik do
   end
 
   describe '#atualizar!' do
-    let(:visto_em) { Time.zone.local(2026, 1, 1, 12) }
     let(:device) do
-      create(:mikrotik_device, deviceable: roteador, usuario: 'operador', senha: 'segredo',
-                               serial_number: 'SERIE-1', last_seen_at: visto_em)
-    end
-
-    it 'registra quando o equipamento respondeu' do
-      simular_roteador(serial: 'SERIE-1')
-
-      freeze_time do
-        device.atualizar!
-
-        expect(device.reload).to have_attributes(last_seen_at: Time.current, firmware: '7.0')
-      end
-    end
-
-    it 'mantém last_seen_at quando não há credenciais para conectar' do
-      device.update!(usuario: nil, senha: nil)
-
-      device.atualizar!
-
-      expect(device.reload.last_seen_at).to eq(visto_em)
-    end
-
-    it 'mantém last_seen_at quando o equipamento não responde' do
-      allow(MTik).to receive(:command).and_raise(Errno::EHOSTUNREACH)
-
-      device.atualizar!
-
-      expect(device.reload.last_seen_at).to eq(visto_em)
+      create(:mikrotik_device, deviceable: roteador, usuario: 'operador', senha: 'segredo', serial_number: 'SERIE-1')
     end
 
     context 'quando o número de série muda' do

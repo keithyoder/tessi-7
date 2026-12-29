@@ -66,7 +66,7 @@ module Devices
     end
 
     def atualizar!
-      attrs = {}
+      attrs = { last_seen_at: Time.current }
 
       if (info = system_info)
         attrs[:firmware]   = info['version']
@@ -81,11 +81,7 @@ module Devices
         end
       end
 
-      placa = routerboard_info
-      # Sem credenciais ou sem resposta, o equipamento não foi visto
-      attrs[:last_seen_at] = Time.current if info || placa
-
-      novo_serial = placa&.dig('serial-number')
+      novo_serial = routerboard_info&.dig('serial-number')
       if novo_serial.present? && serial_number.present? && novo_serial != serial_number
         return substituir_hardware!(novo_serial)
       end

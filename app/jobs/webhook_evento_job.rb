@@ -10,7 +10,7 @@ class WebhookEventoJob < ApplicationJob
     when 'gerencianet'
       GerencianetClient.processar_webhook(evento)
     when 'autentique'
-      Autentique.processar_webhook(evento)
+      Contratos::DocumentoAssinadoService.call(evento: evento)
     end
   end
 end

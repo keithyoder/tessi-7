@@ -13,12 +13,16 @@ module Devices
     AIRFIBER_LEGADO_FIRMWARE_OID = 'SNMPv2-SMI::enterprises.41112.1.3.2.1.40.1'
     COMMUNITY = Devices::Ubiquiti::Provisioner::SNMP_COMMUNITY
 
-    # Ordem importa: o primeiro padrão que casar vence.
-    PADROES = [
-      { match: /\ARouterOS/i, classe: 'Devices::Mikrotik' },
-      { match: /jetstream/i, classe: 'Devices::TpLink' },
-      { match: //, classe: 'Devices::Ubiquiti' } # fallback Ubiquiti genérico
-    ].freeze
+    # Ramos da MIB da Ubiquiti (enterprise 41112) que só os rádios publicam:
+    # airMAX (.1.4, airOS 5 a 8) e airFiber 60 (.1.11). O 41112 sozinho não
+    # basta: EdgeRouter e OLT usam o .1.5 e os APs UniFi, o .1.6. O sysObjectID
+    # também não: a Ubiquiti usa o mesmo valor em rádios e em switches.
+    RAMOS_RADIO_UBIQUITI = %w[1.3.6.1.4.1.41112.1.4 1.3.6.1.4.1.41112.1.11].freeze
+
+    # dot11ResourceInfoTable: fabricante e modelo da interface sem fio. Cobre
+    # os firmwares que não publicam o ramo airMAX.
+    DOT11_FABRICANTE_E_MODELO_OID = '1.2.840.10036.3.1.2.1'
+    FABRICANTE_UBIQUITI = /ubiquiti/i
 
     def self.resolve(ip)
       new(ip).resolve
@@ -34,8 +38,11 @@ module Devices
 
       descr = sys_descr
       return nil if descr.nil?
+      return Devices::Mikrotik if descr.match?(/\ARouterOS/i)
+      return Devices::Ubiquiti if radio_ubiquiti?
 
-      PADROES.find { |p| descr.match?(p[:match]) }&.fetch(:classe)&.safe_constantize
+      Rails.logger.warn("[Detector] equipamento não reconhecido em #{ip}: #{descr.inspect}")
+      nil
     end
 
     private
@@ -55,6 +62,33 @@ module Devices
     # diretamente a OID de firmware desse branch.
     def airfiber_legado?
       probe(AIRFIBER_LEGADO_FIRMWARE_OID)
+    end
+
+    # O sysDescr de um rádio airMAX é só a versão do kernel ("Linux 2.6.32..."),
+    # igual à de qualquer outro equipamento com Linux. Por isso a identificação
+    # é pelo que apenas o rádio publica, nunca por eliminação.
+    def radio_ubiquiti?
+      RAMOS_RADIO_UBIQUITI.any? { |ramo| algum_valor?(ramo) } ||
+        algum_valor?(DOT11_FABRICANTE_E_MODELO_OID) { |valor| fabricante_ou_modelo_ubiquiti?(valor) }
+    end
+
+    def fabricante_ou_modelo_ubiquiti?(valor)
+      valor.match?(FABRICANTE_UBIQUITI) ||
+        ::Ubiquiti::ModelNormalizer::PATTERNS.any? { |padrao| valor.match?(padrao[:match]) }
+    end
+
+    # Percorre o ramo porque o índice das tabelas varia entre modelos. Sem
+    # bloco, basta existir um valor no ramo.
+    def algum_valor?(ramo)
+      with_snmp_manager do |manager|
+        manager.walk(ramo) do |vb|
+          valor = vb.value.to_s
+          return true if valid_snmp_value?(valor) && (!block_given? || yield(valor))
+        end
+      end
+      false
+    rescue SNMP::RequestTimeout, Errno::EHOSTUNREACH
+      false
     end
 
     def probe(oid)

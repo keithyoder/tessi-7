@@ -57,6 +57,55 @@ RSpec.describe 'SAC: entrada por POST', type: :request do
                     { params: '{invalido', headers: { 'Content-Type' => 'application/json' } }
   end
 
+  form = 'application/x-www-form-urlencoded'
+  {
+    'com UTF-8 inválido' => { params: "nome=\xFF".b, headers: { 'Content-Type' => form } },
+    'com codificação % inválida' => { params: 'nome=%E0%ZZ', headers: { 'Content-Type' => form } },
+    'com chaves conflitantes' => { params: 'a=1&a[b]=2', headers: { 'Content-Type' => form } },
+    'com multipart malformado' => {
+      params: "--x\r\nsem fim", headers: { 'Content-Type' => 'multipart/form-data; boundary=x' }
+    },
+    'com Content-Type inválido' => { params: 'x', headers: { 'Content-Type' => 'invalido;;/' } },
+    'com Accept inválido' => { headers: { 'Accept' => 'invalido;;/' } }
+  }.each do |descricao, opcoes|
+    context descricao do
+      it_behaves_like 'redireciona para a página', opcoes
+    end
+  end
+
+  describe 'log e banco de dados' do
+    let(:log) { StringIO.new }
+
+    # O log da requisição usa Rails.logger; o dos parâmetros, o logger do ActionController
+    around do |exemplo|
+      anteriores = [Rails.logger, ActionController::Base.logger]
+      Rails.logger = ActionController::Base.logger = ActiveSupport::TaggedLogging.new(Logger.new(log))
+      exemplo.run
+    ensure
+      Rails.logger, ActionController::Base.logger = anteriores
+    end
+
+    [{}, { as: :json }].each do |formato|
+      it "não registra os parâmetros enviados #{formato.empty? ? 'em formulário' : 'em JSON'}" do
+        entrar(params: { username: 'usuario-exemplo', pass: 'senha-exemplo' }, **formato)
+
+        expect(log.string).to include('Started POST "/sac"')
+        expect(log.string).not_to match(/Parameters|usuario-exemplo|senha-exemplo/)
+      end
+    end
+
+    it 'não procura a conexão nem consulta o banco' do
+      allow(Conexoes::IdentificarPorEnderecoService).to receive(:call).and_call_original
+      consultas = []
+      registrar = ->(*, dados) { consultas << dados[:sql] }
+
+      ActiveSupport::Notifications.subscribed(registrar, 'sql.active_record') { entrar }
+
+      expect(Conexoes::IdentificarPorEnderecoService).not_to have_received(:call)
+      expect(consultas).to be_empty
+    end
+  end
+
   it 'leva o cliente suspenso à página de suspensão, sem aviso de falha' do
     entrar
     get response.headers['Location'], env: { 'REMOTE_ADDR' => origem_do_cliente }

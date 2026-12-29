@@ -444,6 +444,20 @@ RSpec.describe 'Enlaces', type: :request do
       expect(antigo.reload.deviceable).to be_nil
     end
 
+    it 'não toma o device de um elemento de rede', :aggregate_failures do
+      elemento = create(:switch)
+      do_elemento = create(:generico_device, deviceable: elemento)
+      atual = Devices::Ubiquiti.create!(mac: '02:00:00:00:00:01', deviceable: enlace.ponta_a)
+
+      atualizar({ canal: '44' }, ponta_a: { device_id: do_elemento.id })
+
+      expect(response).to have_http_status(422)
+      expect(pagina.at_css('.invalid-feedback').text).to include('não está disponível: pertence a um elemento de rede')
+      expect(do_elemento.reload.deviceable).to eq(elemento)
+      expect(atual.reload.deviceable).to eq(enlace.ponta_a)
+      expect(enlace.reload.canal).to eq('36')
+    end
+
     it 'troca os devices entre as duas pontas' do
       de_a = Devices::Ubiquiti.create!(mac: '02:00:00:00:00:01', deviceable: enlace.ponta_a)
       de_b = Devices::Ubiquiti.create!(mac: '02:00:00:00:00:02', deviceable: enlace.ponta_b)

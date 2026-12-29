@@ -42,6 +42,10 @@ pt-BR:
               invalid: "não é um endereço IPv6 válido (sem prefixo)"
             snmp_porta:
               in: "deve estar entre 1 e 65535"
+        enlace_extremidade:
+          attributes:
+            device_id:
+              indisponivel: "não está disponível: pertence a um elemento de rede"
         ponto:
           attributes:
             device_id:

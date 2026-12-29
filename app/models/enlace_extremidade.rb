@@ -37,6 +37,7 @@ class EnlaceExtremidade < ApplicationRecord
 
   validates :posicao, presence: true, uniqueness: { scope: :enlace_id }
   validates :infraestrutura_type, inclusion: { in: %w[Servidor Ponto] }
+  validate :device_nao_e_de_elemento_rede, if: :dispositivo_escolhido?
 
   RANSACK_ATTRIBUTES = %w[posicao].freeze
   RANSACK_ASSOCIATIONS = %w[infraestrutura].freeze
@@ -79,6 +80,10 @@ class EnlaceExtremidade < ApplicationRecord
 
   def dispositivo_escolhido?
     !@device_id_escolhido.nil?
+  end
+
+  def device_nao_e_de_elemento_rede
+    errors.add(:device_id, :indisponivel) if Device.exists?(id: device_id, deviceable_type: 'ElementoRede')
   end
 
   def aplicar_dispositivo

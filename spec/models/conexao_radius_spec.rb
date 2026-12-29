@@ -166,10 +166,37 @@ RSpec.describe Conexao do
     end
 
     context 'sem ip' do
-      it 'em rádio grava o ip do hotspot vazio' do
+      let(:rejeicao) { ['Auth-Type', ':=', 'Reject'] }
+
+      it 'em rádio recusa a autenticação' do
         conexao = create(:conexao, ponto: ponto_radio, **atributos_da_conexao, ip: nil)
 
-        expect(verificar(conexao)).to include(['Mikrotik-Host-Ip', '==', ''])
+        expect(verificar(conexao)).to contain_exactly(['Cleartext-Password', ':=', 'segredo1'], rejeicao)
+      end
+
+      it 'em rádio recusa a autenticação quando o ip é removido' do
+        conexao = create(:conexao, ponto: ponto_radio, **atributos_da_conexao)
+
+        conexao.update!(ip: nil)
+
+        expect(verificar(conexao)).to contain_exactly(['Cleartext-Password', ':=', 'segredo1'], rejeicao)
+      end
+
+      it 'em rádio volta a autenticar quando recebe um ip' do
+        conexao = create(:conexao, ponto: ponto_radio, **atributos_da_conexao, ip: nil)
+
+        conexao.update!(ip: '192.0.2.50')
+
+        expect(verificar(conexao)).to include(['Mikrotik-Host-Ip', '==', '192.0.2.50'])
+        expect(verificar(conexao)).not_to include(rejeicao)
+      end
+
+      it 'deixa de recusar quando a conexão sem ip passa para fibra' do
+        conexao = create(:conexao, ponto: ponto_radio, **atributos_da_conexao, ip: nil)
+
+        conexao.update!(ponto: ponto_fibra)
+
+        expect(verificar(conexao)).not_to include(rejeicao)
       end
 
       it 'em fibra não envia ip' do

@@ -149,6 +149,7 @@ class Conexao < ApplicationRecord
   RADIUS_HOTSPOT_IP = 'Mikrotik-Host-Ip'
   RADIUS_PPPOE_IP = 'Framed-IP-Address'
   RADIUS_RATE_LIMIT = 'Mikrotik-Rate-Limit'
+  RADIUS_AUTH_TYPE = 'Auth-Type'
 
   validates :usuario, :senha, presence: true
   validates :mac,
@@ -293,14 +294,31 @@ class Conexao < ApplicationRecord
     when 'Radio'
       conexao_verificar_atributos.where(atributo: 'Calling-Station-Id').destroy_all
       conexao_enviar_atributos.where(atributo: RADIUS_PPPOE_IP).destroy_all
-      atr = conexao_verificar_atributos.where(atributo: RADIUS_HOTSPOT_IP).first_or_create
-      atr.update!(op: '==', valor: ip.to_s)
+      atualizar_ip_hotspot
     when 'Fibra'
+      liberar_autenticacao
       conexao_verificar_atributos.where(atributo: RADIUS_HOTSPOT_IP).destroy_all
       atr = conexao_verificar_atributos.where(atributo: 'Calling-Station-Id').first_or_create
       atr.update!(op: '==', valor: mac)
       atualizar_ip_pppoe
     end
+  end
+
+  # No rádio a conexão é identificada pelo ip: sem ele, não pode autenticar
+  def atualizar_ip_hotspot
+    linhas = conexao_verificar_atributos.where(atributo: RADIUS_HOTSPOT_IP)
+
+    if ip.blank?
+      linhas.destroy_all
+      conexao_verificar_atributos.where(atributo: RADIUS_AUTH_TYPE).first_or_create.update!(op: ':=', valor: 'Reject')
+    else
+      liberar_autenticacao
+      linhas.first_or_create.update!(op: '==', valor: ip.to_s)
+    end
+  end
+
+  def liberar_autenticacao
+    conexao_verificar_atributos.where(atributo: RADIUS_AUTH_TYPE, valor: 'Reject').destroy_all
   end
 
   # Sem ip fixo, não envia Framed-IP-Address: o roteador usa o pool dele

@@ -1,0 +1,71 @@
+/ app/views/elementos_rede/show.html.slim
+.card.border-0.shadow-sm.mb-4
+  .card-body.p-4
+    .d-flex.justify-content-between.align-items-start.flex-wrap.gap-3
+      div
+        h2.mb-2 = @elemento_rede.nome
+        .d-flex.gap-2
+          = badge_do_tipo(@elemento_rede)
+          = badge_de_situacao(@elemento_rede)
+      .d-flex.gap-2
+        = back_button(elementos_rede_path)
+        = edit_button(@elemento_rede)
+        = delete_button(@elemento_rede)
+
+.row.g-4
+  .col-lg-6
+    .card.border-0.shadow-sm.h-100
+      .card-header.bg-white.border-bottom
+        h5.mb-0
+          i.bi.bi-hdd-network.me-2
+          | Rede
+      .card-body
+        dl.row.mb-0
+          dt.col-sm-4 IP
+          dd.col-sm-8
+            - if @elemento_rede.ip
+              = link_to @elemento_rede.ip.to_s, "http://#{@elemento_rede.ip}", target: '_blank', rel: 'noopener noreferrer'
+            - else
+              | Sem IP
+          - if @elemento_rede.ipv6
+            dt.col-sm-4 IPv6
+            dd.col-sm-8 = link_to @elemento_rede.ipv6.to_s, "http://[#{@elemento_rede.ipv6}]", target: '_blank', rel: 'noopener noreferrer'
+          dt.col-sm-4 Gerenciável
+          dd.col-sm-8 = @elemento_rede.gerenciavel? ? 'Sim' : 'Não'
+          dt.col-sm-4 Versão SNMP
+          dd.col-sm-8 = @elemento_rede.snmp_versao || '—'
+          dt.col-sm-4 Porta SNMP
+          dd.col-sm-8 = @elemento_rede.snmp_porta || '—'
+
+  .col-lg-6
+    .card.border-0.shadow-sm.h-100
+      .card-header.bg-white.border-bottom
+        h5.mb-0
+          i.bi.bi-cpu.me-2
+          | Dispositivo
+      .card-body
+        / As credenciais do dispositivo não são mostradas aqui
+        - if (device = @elemento_rede.device)
+          dl.row.mb-0
+            dt.col-sm-4 Equipamento
+            dd.col-sm-8 = device.equipamento&.descricao || 'Não identificado'
+            dt.col-sm-4 MAC
+            dd.col-sm-8 = device.mac || '—'
+            - if device.firmware.present?
+              dt.col-sm-4 Firmware
+              dd.col-sm-8 = format_firmware(device.firmware)
+            - if device.last_seen_at
+              dt.col-sm-4 Último SNMP
+              dd.col-sm-8 = l(device.last_seen_at, format: :short)
+            - if device.backups.any? && can?(:read, DeviceBackup)
+              dt.col-sm-4 Backups
+              dd.col-sm-8 = link_to "Ver backups (#{device.backups.count})", device_backups_path(device)
+        - else
+          p.text-muted.mb-0 Nenhum dispositivo vinculado
+
+- if @elemento_rede.observacoes.present?
+  .card.border-0.shadow-sm.mt-4
+    .card-header.bg-white.border-bottom
+      h5.mb-0 Observações
+    .card-body
+      = simple_format(@elemento_rede.observacoes)

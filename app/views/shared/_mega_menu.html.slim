@@ -116,6 +116,10 @@ nav.navbar.navbar-expand-lg.navbar-light.bg-white.shadow-sm.sticky-top
                       i.bi.bi-wifi.me-2
                       | Pontos de Acesso
                   li.mb-2
+                    = link_to elementos_rede_path, class: "dropdown-item rounded" do
+                      i.bi.bi-hdd-network.me-2
+                      | Elementos de Rede
+                  li.mb-2
                     = link_to fibra_redes_path, class: "dropdown-item rounded" do
                       i.bi.bi-diagram-3.me-2
                       | Redes de Fibra
@@ -267,6 +271,9 @@ nav.navbar.navbar-expand-lg.navbar-light.bg-white.shadow-sm.sticky-top
             = link_to pontos_path, class: "d-block py-2 px-3 text-decoration-none text-dark rounded hover-bg-light" do
               i.bi.bi-wifi.me-2
               | Pontos de Acesso
+            = link_to elementos_rede_path, class: "d-block py-2 px-3 text-decoration-none text-dark rounded hover-bg-light" do
+              i.bi.bi-hdd-network.me-2
+              | Elementos de Rede
             = link_to fibra_redes_path, class: "d-block py-2 px-3 text-decoration-none text-dark rounded hover-bg-light" do
               i.bi.bi-diagram-3.me-2
               | Redes de Fibra

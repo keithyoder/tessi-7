@@ -24,12 +24,12 @@ RSpec.describe 'Backups de devices', type: :request do
       expect(response.body).to include('Backups — Rádio Alfa', '192.0.2.70', backup.checksum.first(12))
     end
 
-    it 'mostra o backup e volta para a lista, porque o elemento ainda não tem página' do
+    it 'mostra o backup e volta para o elemento' do
       get device_backup_path(device, backup)
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include('Backup - Rádio Alfa')
-      expect(link_voltar).to eq(device_backups_path(device))
+      expect(link_voltar).to eq(elemento_rede_path(elemento))
     end
 
     it 'baixa o arquivo com o nome do elemento' do

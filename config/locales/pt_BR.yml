@@ -11,8 +11,45 @@ pt-BR:
         conexao: "Conexão"
         fatura: "Fatura"
       elemento_rede:
+        ativo: "Ativo"
+        device_id: "Dispositivo"
         enlace_extremidades: "Enlaces"
+        gerenciavel: "Gerenciável"
+        ip: "IP"
+        ipv6: "IPv6"
+        nome: "Nome"
+        novo_device_equipamento_id: "Modelo do equipamento"
+        novo_device_mac: "MAC"
+        observacoes: "Observações"
+        snmp_porta: "Porta SNMP"
+        snmp_versao: "Versão SNMP"
+        type: "Tipo"
+      ponto:
+        device_id: "Dispositivo"
     errors:
+      models:
+        elemento_rede:
+          attributes:
+            base:
+              excluido: "Este elemento foi excluído por outra pessoa."
+            device_id:
+              alterado: "foi trocado por outra pessoa depois que esta página foi aberta. Confira a escolha e salve de novo"
+              dados_invalidos: "não pode ser trocado: corrija antes os dados de %{device} (%{motivo})"
+              indisponivel: "não está disponível: já foi vinculado a outro cadastro ou não existe mais"
+            ip:
+              invalid: "não é um endereço IPv4 válido (sem máscara)"
+            ipv6:
+              invalid: "não é um endereço IPv6 válido (sem prefixo)"
+            snmp_porta:
+              in: "deve estar entre 1 e 65535"
+        enlace_extremidade:
+          attributes:
+            device_id:
+              indisponivel: "não está disponível: pertence a um elemento de rede"
+        ponto:
+          attributes:
+            device_id:
+              indisponivel: "não está disponível: pertence a um elemento de rede"
       messages:
         record_invalid: "A validação falhou: %{errors}"
         restrict_dependent_destroy:
@@ -291,6 +328,13 @@ pt-BR:
       notice: "Contrato atualizado com sucesso."
     update_assinatura:
       notice: "Assinatura criada com sucesso."
+  elementos_rede:
+    create:
+      sucesso: Elemento de rede criado com sucesso.
+    update:
+      sucesso: Elemento de rede atualizado com sucesso.
+    destroy:
+      sucesso: Elemento de rede removido com sucesso.
   enlaces:
     create:
       sucesso: Enlace criado com sucesso.

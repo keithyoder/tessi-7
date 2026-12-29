@@ -62,6 +62,7 @@ ActiveSupport::Inflector.inflections do |inflect| # rubocop:disable Metrics/Bloc
   # Irregulares
   inflect.irregular 'país', 'países'
   inflect.irregular 'user', 'users'
+  inflect.irregular 'elemento_rede', 'elementos_rede'
   # inflect.acronym 'NFCom'
   inflect.irregular 'nfcom', 'nfcom'
 end

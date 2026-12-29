@@ -1,0 +1,6 @@
+/ app/views/elementos_rede/edit.html.slim
+.d-flex.justify-content-between.align-items-center.mb-4
+  h2.mb-0 Editar #{@elemento_rede.nome_in_database}
+  = back_button(elemento_rede_path(@elemento_rede))
+
+= render 'form', elemento: @elemento_rede

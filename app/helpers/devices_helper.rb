@@ -32,6 +32,14 @@
 #  fk_rails_...  (equipamento_id => equipamentos.id)
 #
 module DevicesHelper
+  # O device a mostrar no select. Um device recusado não está entre as opções: sem
+  # isto o select cairia em "Nenhum" e salvar de novo desvincularia o atual.
+  def device_selecionado(registro)
+    return registro.device&.id if registro.errors.of_kind?(:device_id, :indisponivel)
+
+    registro.device_id
+  end
+
   # Returns firmware up to vMAJOR.MINOR.PATCH
   # e.g. "WA.ar934x.v8.7.11.46972.220614.0420" → "WA.ar934x.v8.7.11"
   def format_firmware(firmware)

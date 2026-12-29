@@ -39,6 +39,7 @@ Rails.application.routes.draw do # rubocop:disable Metrics/BlockLength
       get 'map', to: 'maps#ponto'
     end
   end
+  resources :elementos_rede
   resources :ip_redes
   resources :fibra_redes
   resources :fibra_caixas

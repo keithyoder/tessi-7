@@ -85,6 +85,7 @@ class Ponto < ApplicationRecord
   validates :nome, presence: true
   validates :ip, presence: true
   validates :tecnologia, presence: true
+  validate { errors.add(:device_id, :indisponivel) if @device_de_elemento_rede }
 
   # ========================================================================
   # Métodos de informação de frequência
@@ -169,10 +170,16 @@ class Ponto < ApplicationRecord
 
   def device_id=(id)
     new_id = id.presence&.to_i
+    @device_de_elemento_rede = false
     return if device&.id == new_id
     return if new_id.blank?
 
-    Device.find(new_id).update!(deviceable: self)
+    novo = Device.find(new_id)
+    # Excluir o ponto depois excluiria o device do nó e seus backups
+    @device_de_elemento_rede = novo.deviceable_type == 'ElementoRede'
+    return if @device_de_elemento_rede
+
+    novo.update!(deviceable: self)
     reload_device
   end
 

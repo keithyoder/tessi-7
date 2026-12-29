@@ -1,0 +1,6 @@
+/ app/views/elementos_rede/new.html.slim
+.d-flex.justify-content-between.align-items-center.mb-4
+  h2.mb-0 Novo Elemento de Rede
+  = back_button(elementos_rede_path)
+
+= render 'form', elemento: @elemento_rede

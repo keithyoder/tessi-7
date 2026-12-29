@@ -20,11 +20,10 @@
 #  fk_rails_...  (device_id => devices.id)
 #
 module DeviceBackupsHelper
-  # Página do dono do device. Um dono sem página própria (ElementoRede, por
-  # enquanto) e um device desvinculado levam à lista de backups.
+  # Página do dono do device. Um device desvinculado leva à lista de backups.
   def caminho_do_dono(device)
     case device.deviceable
-    when Servidor, Ponto, Conexao then polymorphic_path(device.deviceable)
+    when Servidor, Ponto, Conexao, ElementoRede then polymorphic_path(device.deviceable)
     when EnlaceExtremidade then enlace_path(device.deviceable.enlace_id)
     else device_backups_path(device)
     end

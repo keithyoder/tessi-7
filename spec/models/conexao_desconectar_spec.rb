@@ -185,7 +185,10 @@ RSpec.describe Conexao, '#desconectar' do
 
   context 'quando o roteador não responde' do
     { radio: '/ip/hotspot/active/print', fibra: '/ppp/active/print' }.each do |tecnologia, comando|
-      [Errno::ECONNREFUSED, Errno::EHOSTUNREACH, Errno::ETIMEDOUT, SocketError, MTik::Error].each do |erro|
+      [
+        Errno::ECONNREFUSED, Errno::EHOSTUNREACH, Errno::ETIMEDOUT, Errno::ENETUNREACH, Errno::ECONNRESET,
+        Errno::EPIPE, Errno::ENOTCONN, SocketError, IOError, EOFError, OpenSSL::SSL::SSLError, MTik::Error
+      ].each do |erro|
         context "com #{erro} em um ponto de #{tecnologia}" do
           let(:ponto) { create(:ponto, tecnologia, servidor: servidor) }
 

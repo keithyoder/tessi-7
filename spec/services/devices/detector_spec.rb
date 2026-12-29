@@ -46,6 +46,14 @@ RSpec.describe Devices::Detector do
       expect(classe).to eq(Devices::Ubiquiti)
     end
 
+    %w[1.3.6.1.4.1.41112.1.4 1.3.6.1.4.1.41112.1.4.1].each do |oid|
+      it "reconhece o rádio airMAX só pelo sysObjectID #{oid}" do
+        simular_agente_snmp(sys_descr => kernel_airos, sys_object_id => SNMP::ObjectId.new(oid))
+
+        expect(classe).to eq(Devices::Ubiquiti)
+      end
+    end
+
     it 'reconhece o rádio sem ramo airMAX pelo fabricante da interface sem fio, em qualquer índice' do
       simular_agente_snmp(sys_descr => kernel_airos, "#{dot11_fabricante}.7" => 'Ubiquiti Networks, Inc.')
 
@@ -77,7 +85,7 @@ RSpec.describe Devices::Detector do
       'OLT' => { '1.3.6.1.2.1.1.1.0' => 'AN5516-06' },
       'servidor Linux' => { '1.3.6.1.2.1.1.1.0' => 'Linux exemplo 6.1.0 x86_64' },
       'switch Ubiquiti com o sysObjectID dos rádios' => {
-        '1.3.6.1.2.1.1.1.0' => 'EdgeSwitch 8XP, 2.1.0', '1.3.6.1.2.1.1.2.0' => '1.3.6.1.4.1.10002.1'
+        '1.3.6.1.2.1.1.1.0' => 'EdgeSwitch 8XP, 2.1.0', '1.3.6.1.2.1.1.2.0' => SNMP::ObjectId.new('1.3.6.1.4.1.10002.1')
       },
       'EdgeRouter ou OLT Ubiquiti' => {
         '1.3.6.1.2.1.1.1.0' => 'EdgeOS v4.4.2', '1.3.6.1.4.1.41112.1.5.1.1.0' => 'UF-OLT'
@@ -92,6 +100,20 @@ RSpec.describe Devices::Detector do
 
         expect(classe).to be_nil
       end
+    end
+
+    %w[1.3.6.1.4.1.10002.1 1.3.6.1.4.1.41112 1.3.6.1.4.1.41112.1.5 1.3.6.1.4.1.41112.1.40].each do |oid|
+      it "não reconhece só pelo sysObjectID #{oid}" do
+        simular_agente_snmp(sys_descr => kernel_airos, sys_object_id => SNMP::ObjectId.new(oid))
+
+        expect(classe).to be_nil
+      end
+    end
+
+    it 'não reconhece quando o ramo airMAX só tem valor vazio' do
+      simular_agente_snmp(sys_descr => kernel_airos, '1.3.6.1.4.1.41112.1.4.5.1.2.1' => '')
+
+      expect(classe).to be_nil
     end
 
     it 'tolera bytes binários no sysDescr e na tabela da interface sem fio' do

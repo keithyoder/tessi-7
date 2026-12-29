@@ -1,15 +1,20 @@
 # frozen_string_literal: true
 
-# Simula um agente SNMPv1 a partir de um hash { oid numérica => valor }, sem
-# tocar a rede. OIDs ausentes respondem Null, como num equipamento real; o walk
-# devolve só o que está dentro do ramo pedido.
+# Simula um agente SNMP a partir de um hash { oid numérica => valor }, sem
+# tocar a rede. Strings viram OctetString; outros tipos SNMP passam como estão.
+# O walk devolve só o que está dentro do ramo pedido.
+#
+# Simplificação: no get, cada OID ausente responde Null e as demais respondem
+# normalmente. Um agente SNMPv1 real recusa o GET inteiro (noSuchName) se faltar
+# uma das OIDs. Para o Detector dá no mesmo, porque ele pede uma OID por vez.
 module AgenteSnmpHelpers
   def simular_agente_snmp(respostas)
     mib = SNMP::MIB.new
     mib.load_module('SNMPv2-SMI')
     mib.load_module('SNMPv2-MIB')
     varbinds = respostas.map do |oid, valor|
-      SNMP::VarBind.new(oid, SNMP::OctetString.new(valor)).with_mib(mib)
+      valor = SNMP::OctetString.new(valor) if valor.is_a?(String)
+      SNMP::VarBind.new(oid, valor).with_mib(mib)
     end
 
     agente = instance_double(SNMP::Manager)

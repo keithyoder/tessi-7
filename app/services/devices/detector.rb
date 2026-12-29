@@ -2,25 +2,28 @@
 
 module Devices
   # Identifica, via SNMP, qual classe de Device corresponde a um IP —
-  # usado pela provisão automática (Enlace::ProvisionarDispositivosService
-  # e futuramente qualquer fluxo que precise descobrir o tipo de
-  # equipamento antes de criar o registro.
+  # usado por Devices::Provisioner antes de criar o registro. Atenção:
+  # Enlace::ProvisionarDispositivosService não passa por aqui; cria
+  # Devices::Ubiquiti diretamente.
   class Detector
     require 'snmp'
 
     SYS_DESCR_OID = '1.3.6.1.2.1.1.1.0'
+    SYS_OBJECT_ID_OID = '1.3.6.1.2.1.1.2.0'
     AIRFIBER_MODELO_OID = 'SNMPv2-SMI::enterprises.41112.1.10.1.3.2.0'
     AIRFIBER_LEGADO_FIRMWARE_OID = 'SNMPv2-SMI::enterprises.41112.1.3.2.1.40.1'
     COMMUNITY = Devices::Ubiquiti::Provisioner::SNMP_COMMUNITY
 
-    # Ramos da MIB da Ubiquiti (enterprise 41112) que só os rádios publicam:
-    # airMAX (.1.4, airOS 5 a 8) e airFiber 60 (.1.11). O 41112 sozinho não
-    # basta: EdgeRouter e OLT usam o .1.5 e os APs UniFi, o .1.6. O sysObjectID
-    # também não: a Ubiquiti usa o mesmo valor em rádios e em switches.
-    RAMOS_RADIO_UBIQUITI = %w[1.3.6.1.4.1.41112.1.4 1.3.6.1.4.1.41112.1.11].freeze
+    # Ramos da MIB da Ubiquiti (enterprise 41112) próprios dos rádios: airMAX
+    # e airFiber 60. O 41112 sozinho não basta: EdgeRouter e OLT usam o .1.5
+    # e os APs UniFi, o .1.6.
+    AIRMAX_OID = '1.3.6.1.4.1.41112.1.4'
+    AIRFIBER60_OID = '1.3.6.1.4.1.41112.1.11'
 
     # dot11ResourceInfoTable: fabricante e modelo da interface sem fio. Cobre
-    # os firmwares que não publicam o ramo airMAX.
+    # os firmwares que não publicam o ramo airMAX. Aceita qualquer equipamento
+    # sem fio que se declare Ubiquiti, inclusive um AP UniFi que publique esta
+    # tabela.
     DOT11_FABRICANTE_E_MODELO_OID = '1.2.840.10036.3.1.2.1'
     FABRICANTE_UBIQUITI = /ubiquiti/i
 
@@ -66,10 +69,22 @@ module Devices
 
     # O sysDescr de um rádio airMAX é só a versão do kernel ("Linux 2.6.32..."),
     # igual à de qualquer outro equipamento com Linux. Por isso a identificação
-    # é pelo que apenas o rádio publica, nunca por eliminação.
+    # exige um sinal positivo, nunca é por eliminação.
     def radio_ubiquiti?
-      RAMOS_RADIO_UBIQUITI.any? { |ramo| algum_valor?(ramo) } ||
+      algum_valor?(AIRMAX_OID) || algum_valor?(AIRFIBER60_OID) || sys_object_id_airmax? ||
         algum_valor?(DOT11_FABRICANTE_E_MODELO_OID) { |valor| fabricante_ou_modelo_ubiquiti?(valor) }
+    end
+
+    # Só vale o sysObjectID dentro do ramo airMAX. O outro valor comum nos
+    # rádios, 1.3.6.1.4.1.10002.1, também aparece em switches da Ubiquiti.
+    # Compara a OID numérica: o to_s devolve o nome simbólico da MIB.
+    def sys_object_id_airmax?
+      with_snmp_manager do |manager|
+        valor = manager.get([SYS_OBJECT_ID_OID]).varbind_list.first.value
+        valor.is_a?(SNMP::ObjectId) && valor.subtree_of?(AIRMAX_OID)
+      end
+    rescue SNMP::RequestTimeout, Errno::EHOSTUNREACH
+      false
     end
 
     def fabricante_ou_modelo_ubiquiti?(valor)
@@ -78,7 +93,7 @@ module Devices
     end
 
     # Percorre o ramo porque o índice das tabelas varia entre modelos. Sem
-    # bloco, basta existir um valor no ramo.
+    # bloco, basta existir um valor não vazio no ramo.
     def algum_valor?(ramo)
       with_snmp_manager do |manager|
         manager.walk(ramo) do |vb|

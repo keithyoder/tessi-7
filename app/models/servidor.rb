@@ -137,7 +137,7 @@ class Servidor < ApplicationRecord
     return if sessao.blank?
 
     mk_command(["#{menu}/remove", "=.id=#{sessao}"])
-  rescue MTik::Error, Errno::ECONNREFUSED, Errno::EHOSTUNREACH => e
-    Rails.logger.info e.message
+  rescue MTik::Error, Errno::ECONNREFUSED, Errno::EHOSTUNREACH, Errno::ETIMEDOUT, SocketError => e
+    Rails.logger.warn("Servidor #{id}: sessão não derrubada (#{e.class}: #{e.message})")
   end
 end

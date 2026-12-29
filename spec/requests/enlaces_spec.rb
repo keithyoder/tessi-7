@@ -180,10 +180,10 @@ RSpec.describe 'Enlaces', type: :request do
       expect(nomes_listados).to eq(['Concentrador Iota ↔ Concentrador Iota'])
     end
 
-    it 'oferece a criação de um novo enlace' do
+    it 'oferece a criação de um novo enlace fora do frame da aba' do
       abrir_aba({ servidor_id: servidor.id }, "servidor_#{servidor.id}_enlaces")
 
-      expect(pagina.at_css("a[href='/enlaces/new']")).to be_present
+      expect(pagina.at_css("a[href='/enlaces/new']")['data-turbo-frame']).to eq('_top')
     end
   end
 
@@ -275,6 +275,13 @@ RSpec.describe 'Enlaces', type: :request do
       expect(valor_do_campo('enlace[extremidades_attributes][0][infraestrutura_type]')).to be_nil
       expect(opcoes_de_device(0)).to eq([livre.id])
       expect(opcoes_de_device(1)).to eq([livre.id])
+    end
+
+    it 'pede a capacidade em bits por segundo' do
+      get '/enlaces/new'
+
+      rotulo = pagina.at_css("label[for='enlace_capacidade_bytes']").text.squish
+      expect(rotulo).to eq('Capacidade (bits/s)')
     end
   end
 

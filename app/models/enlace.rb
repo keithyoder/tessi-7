@@ -47,7 +47,7 @@ class Enlace < ApplicationRecord
   end
 
   # Exibe em Mb ou Gb dependendo da magnitude, sempre a partir do valor
-  # canônico em bytes.
+  # canônico em bits por segundo (a coluna, apesar do nome, não guarda bytes).
   def capacidade_formatada
     return nil if capacidade_bytes.blank?
 

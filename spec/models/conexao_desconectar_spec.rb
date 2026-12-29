@@ -185,7 +185,7 @@ RSpec.describe Conexao, '#desconectar' do
 
   context 'quando o roteador não responde' do
     { radio: '/ip/hotspot/active/print', fibra: '/ppp/active/print' }.each do |tecnologia, comando|
-      [Errno::ECONNREFUSED, Errno::EHOSTUNREACH, MTik::Error].each do |erro|
+      [Errno::ECONNREFUSED, Errno::EHOSTUNREACH, Errno::ETIMEDOUT, SocketError, MTik::Error].each do |erro|
         context "com #{erro} em um ponto de #{tecnologia}" do
           let(:ponto) { create(:ponto, tecnologia, servidor: servidor) }
 
@@ -199,6 +199,14 @@ RSpec.describe Conexao, '#desconectar' do
           it 'não levanta erro e não tenta remover a sessão' do
             expect { conexao.desconectar }.not_to raise_error
             expect(chamadas.map { |c| c[:command].first }).to eq([comando])
+          end
+
+          it 'registra a falha no log' do
+            allow(Rails.logger).to receive(:warn)
+
+            conexao.desconectar
+
+            expect(Rails.logger).to have_received(:warn).with(/Servidor #{servidor.id}: sessão não derrubada/)
           end
         end
       end

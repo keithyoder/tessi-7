@@ -7,12 +7,12 @@
   },
   "dependencies": {
     "@hotwired/stimulus": "^3.2.2",
-    "@hotwired/turbo-rails": "^7.3.0",
+    "@hotwired/turbo-rails": "^8.0.23",
     "@popperjs/core": "^2.11.8",
     "bootstrap": "^5.3.3",
     "chart.js": "^4.5.1",
     "chartkick": "^5.0.1",
-    "esbuild": "^0.17.19",
+    "esbuild": "^0.25.0",
     "leaflet": "^1.9.4",
     "payment-token-efi": "^3.4.1",
     "sass": "1.99.0"

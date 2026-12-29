@@ -1,6 +1,12 @@
 # frozen_string_literal: true
 
 class ServidoresController < ApplicationController
+  # O JSON do mapa vai para o HTML da página: sem as senhas da conexão e do ponto
+  MAPA_JSON = {
+    except: :senha,
+    include: [:pessoa, :logradouro, :bairro, :logradouro_pessoa, { ponto: { only: %i[id nome] } }]
+  }.freeze
+
   before_action :set_servidor, only: %i[show edit update destroy backup mapa]
   authorize_resource
 
@@ -83,12 +89,12 @@ class ServidoresController < ApplicationController
       .conectada
       .includes(:pessoa, :logradouro, :bairro, :ponto, :logradouro_pessoa)
       .where.not(latitude: nil)
-      .to_json(include: %i[pessoa logradouro bairro ponto logradouro_pessoa])
+      .to_json(MAPA_JSON)
     @desconectadas = @servidor.conexoes
       .desconectada
       .includes(:pessoa, :logradouro, :bairro, :ponto, :logradouro_pessoa)
       .where.not(latitude: nil)
-      .to_json(include: %i[pessoa logradouro bairro ponto logradouro_pessoa])
+      .to_json(MAPA_JSON)
     Rails.logger.debug @desconectadas
   end
 

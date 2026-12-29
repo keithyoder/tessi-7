@@ -35,7 +35,7 @@
               .col-12
                 .d-flex.justify-content-between.align-items-center
                   span.text-muted Senha
-                  code.bg-light.px-2.py-1.rounded = device.effective_password || "••••••••"
+                  code.bg-light.px-2.py-1.rounded = valor_sigiloso(device.effective_password, ponto)
               - if device.mac.present?
                 .col-12
                   .d-flex.justify-content-between.align-items-center
@@ -59,7 +59,7 @@
               .col-12
                 .d-flex.justify-content-between.align-items-center
                   span.text-muted Senha
-                  code.bg-light.px-2.py-1.rounded = ponto.senha || "••••••••"
+                  code.bg-light.px-2.py-1.rounded = valor_sigiloso(ponto.senha, ponto)
 
     / Technology-Specific Information
     - if ponto.tecnologia_Radio?

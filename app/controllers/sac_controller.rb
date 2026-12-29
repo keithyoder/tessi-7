@@ -18,7 +18,7 @@ class SacController < ApplicationController
   end
 
   # Quem pede outro formato (aplicativos, por exemplo) recebe 406. O log
-  # registra só uma linha informativa, em vez de um erro com a pilha de chamadas
+  # recebe um registro informativo, em vez de um erro com a pilha de chamadas
   rescue_from ActionController::UnknownFormat do
     head :not_acceptable
   end

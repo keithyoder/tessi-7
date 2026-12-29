@@ -11,8 +11,11 @@ RSpec.describe Enlace::ProvisionarDispositivosService do
   # Resposta SNMP de cada IP: um Hash de leituras ou uma exceção
   let(:respostas) { {} }
 
+  let(:classe_detectada) { Devices::Ubiquiti }
+
   before do
     allow(SNMP::Manager).to receive(:open).and_raise('SNMP real chamado em spec')
+    allow(Devices::Detector).to receive(:resolve) { classe_detectada }
     allow(Devices::Ubiquiti::SnmpReader).to receive(:new) do |device|
       resposta = respostas.fetch(device.ip)
       leitor = instance_double(Devices::Ubiquiti::SnmpReader)
@@ -124,16 +127,25 @@ RSpec.describe Enlace::ProvisionarDispositivosService do
     end
   end
 
-  # Comportamento atual: o serviço supõe Ubiquiti e só chama atualizar_snmp!,
-  # que o Devices::Mikrotik não tem.
   context 'quando a ponta já tem um device Mikrotik' do
     before do
       informar_ips(ip_b: nil)
       Devices::Mikrotik.create!(deviceable: ponta_a)
     end
 
-    it 'levanta NoMethodError' do
-      expect { resultado }.to raise_error(NoMethodError, /atualizar_snmp!/)
+    it 'ignora a ponta como não suportada' do
+      expect(resultado.ignorados).to eq(ponta_a => :nao_suportado, ponta_b => :sem_ip)
+    end
+  end
+
+  context 'quando o equipamento não é reconhecido' do
+    let(:classe_detectada) { nil }
+
+    before { informar_ips }
+
+    it 'não cria device' do
+      expect { resultado }.not_to change(Device, :count)
+      expect(resultado.ignorados).to eq(ponta_a => :nao_reconhecido, ponta_b => :nao_reconhecido)
     end
   end
 end

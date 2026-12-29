@@ -289,6 +289,13 @@ pt-BR:
       notice: "Contrato atualizado com sucesso."
     update_assinatura:
       notice: "Assinatura criada com sucesso."
+  enlaces:
+    create:
+      sucesso: Enlace criado com sucesso.
+    update:
+      sucesso: Enlace atualizado com sucesso.
+    destroy:
+      sucesso: Enlace removido com sucesso.
   equipamentos:
     create:
       notice: "Equipamento criado com sucesso."

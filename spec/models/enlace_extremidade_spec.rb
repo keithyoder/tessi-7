@@ -104,36 +104,38 @@ RSpec.describe EnlaceExtremidade do
     end
   end
 
-  # Vale para uma extremidade já salva. Na criação do enlace o vínculo se perde:
-  # ver a spec de requisição de POST /enlaces.
   describe '#device_id=' do
     let(:device) { Devices::Ubiquiti.create!(mac: '02:00:00:00:00:01') }
 
-    it 'vincula o device imediatamente' do
+    it 'só grava o vínculo quando a ponta é salva' do
       extremidade.device_id = device.id.to_s
 
-      expect(device.reload.deviceable).to eq(extremidade)
       expect(extremidade.device_id).to eq(device.id)
+      expect(device.reload.deviceable).to be_nil
+
+      extremidade.save!
+
+      expect(device.reload.deviceable).to eq(extremidade)
     end
 
-    # Comportamento atual: não há como desvincular um device por este atributo
     ['', nil].each do |vazio|
-      it "mantém o vínculo quando recebe #{vazio.inspect}" do
-        extremidade.device_id = device.id
+      it "desvincula o device quando recebe #{vazio.inspect}" do
+        extremidade.update!(device_id: device.id)
 
-        extremidade.device_id = vazio
+        extremidade.update!(device_id: vazio)
 
-        expect(device.reload.deviceable).to eq(extremidade)
+        expect(device.reload).to have_attributes(deviceable_type: nil, deviceable_id: nil)
       end
     end
 
-    # Comportamento atual, provavelmente um defeito: o device anterior não é
-    # desvinculado e o índice único de devices recusa o segundo.
-    it 'não troca um device já vinculado por outro' do
-      extremidade.device_id = device.id
+    it 'troca um device já vinculado por outro' do
+      extremidade.update!(device_id: device.id)
       outro = Devices::Ubiquiti.create!(mac: '02:00:00:00:00:02')
 
-      expect { extremidade.device_id = outro.id }.to raise_error(ActiveRecord::RecordNotUnique)
+      extremidade.update!(device_id: outro.id)
+
+      expect(outro.reload.deviceable).to eq(extremidade)
+      expect(device.reload.deviceable).to be_nil
     end
   end
 end

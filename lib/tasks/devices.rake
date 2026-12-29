@@ -5,7 +5,7 @@
 namespace :devices do # rubocop:disable Metrics/BlockLength
   desc 'Realiza backup de configuração de todos os dispositivos Ponto'
   task backup: :environment do # rubocop:disable Metrics/BlockLength
-    devices = Device.where(type: 'Devices::Ubiquiti')
+    devices = Device.where(type: 'Devices::Ubiquiti').where.not(deviceable_id: nil)
 
     puts "Iniciando backup de #{devices.count} device(s)...\n\n"
 

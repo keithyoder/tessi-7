@@ -25,7 +25,7 @@
             select.form-select name="q[tecnologia_eq]"
               option value="" Todas as tecnologias
               - Enlace.tecnologias.keys.each do |tecnologia|
-                option value=tecnologia selected=(tecnologia_atual == tecnologia)
+                option value=Enlace.tecnologias[tecnologia] selected=(tecnologia_atual == Enlace.tecnologias[tecnologia].to_s)
                   = tecnologia
           = button_tag class: 'btn btn-sm btn-primary'
             i.bi.bi-search

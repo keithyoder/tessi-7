@@ -28,7 +28,10 @@ class EnlaceExtremidade < ApplicationRecord
 
   belongs_to :enlace, inverse_of: :extremidades
   belongs_to :infraestrutura, polymorphic: true
-  has_one :device, as: :deviceable, dependent: :destroy
+  # O equipamento físico continua cadastrado quando a ponta é excluída
+  has_one :device, as: :deviceable, dependent: :nullify
+
+  after_save :aplicar_dispositivo, if: :dispositivo_escolhido?
 
   enum :posicao, { A: 1, B: 2 }, prefix: true
 
@@ -38,18 +41,30 @@ class EnlaceExtremidade < ApplicationRecord
   RANSACK_ATTRIBUTES = %w[posicao].freeze
   RANSACK_ASSOCIATIONS = %w[infraestrutura].freeze
 
-  # Mesmo padrão de device_id= usado em Ponto
   def device_id
+    return @device_id_escolhido.presence&.to_i if dispositivo_escolhido?
+
     device&.id
   end
 
-  def device_id=(id)
-    new_id = id.presence&.to_i
-    return if device&.id == new_id
-    return if new_id.blank?
+  # O device que a ponta terá depois de salva. Não carrega a associação, para a
+  # validação não deixar em memória um "sem device" que depois fica velho.
+  def device_id_pretendido
+    return device_id if dispositivo_escolhido?
 
-    Device.find(new_id).update!(deviceable: self)
-    reload_device
+    Device.where(deviceable: self).pick(:id) if persisted?
+  end
+
+  # Só guarda a escolha: o vínculo é gravado depois de a ponta ser salva, porque
+  # antes disso ela não tem id e um formulário inválido não pode gravar nada.
+  # Em branco ("Nenhum") desvincula o device atual.
+  def device_id=(id)
+    @device_id_escolhido = id.to_s
+  end
+
+  # Sem isto, o autosave do Enlace ignora uma ponta em que só o device mudou
+  def changed_for_autosave?
+    super || (dispositivo_escolhido? && device_id != device&.id)
   end
 
   def sinal_atual
@@ -59,4 +74,23 @@ class EnlaceExtremidade < ApplicationRecord
   end
 
   delegate :to_s, to: :infraestrutura
+
+  private
+
+  def dispositivo_escolhido?
+    !@device_id_escolhido.nil?
+  end
+
+  def aplicar_dispositivo
+    novo_id = device_id
+    @device_id_escolhido = nil
+    # Consulta o banco: ao trocar os devices entre as pontas, o que está em memória fica velho
+    atual = Device.find_by(deviceable: self)
+
+    if atual&.id != novo_id
+      atual&.update!(deviceable: nil)
+      Device.find(novo_id).update!(deviceable: self) if novo_id
+    end
+    reload_device
+  end
 end

@@ -76,7 +76,7 @@ RSpec.describe Enlace do
           novo = build(:enlace, posicoes: [])
           posicoes.each { |posicao| novo.extremidades.build(posicao: posicao, infraestrutura: servidor) }
 
-          expect(erros_de(novo)[:base]).to eq([mensagem])
+          expect(erros_de(novo)[:base]).to include(mensagem)
         end
       end
 
@@ -86,14 +86,19 @@ RSpec.describe Enlace do
         expect(erros_de(enlace)[:base]).to eq([mensagem])
       end
 
-      # Comportamento atual: a unicidade da posição só consulta o banco, então duas
-      # pontas "A" em um enlace novo passam na validação e estouram no índice único.
-      it 'não valida posições repetidas em um enlace novo' do
+      it 'recusa posições repetidas em um enlace novo' do
         novo = build(:enlace, posicoes: [])
         2.times { novo.extremidades.build(posicao: :A, infraestrutura: servidor) }
 
-        expect(novo).to be_valid
-        expect { novo.save }.to raise_error(ActiveRecord::RecordNotUnique)
+        expect(erros_de(novo)[:base]).to eq(['as duas pontas precisam ter posições diferentes'])
+      end
+
+      it 'recusa o mesmo device nas duas pontas' do
+        device = Devices::Ubiquiti.create!(mac: '02:00:00:00:00:09')
+        novo = build(:enlace)
+        novo.extremidades.each { |ponta| ponta.device_id = device.id }
+
+        expect(erros_de(novo)[:base]).to eq(['o mesmo equipamento não pode estar nas duas pontas'])
       end
     end
 
@@ -206,12 +211,10 @@ RSpec.describe Enlace do
       expect(enlace.distancia_atual).to be_nil
     end
 
-    # Comportamento atual, provavelmente um defeito: o AirFiberLegado grava a
-    # distância como texto (lida por SNMP) e a comparação com 1000 falha.
-    it 'levanta erro quando a distância foi gravada como texto' do
+    it 'aceita a distância gravada como texto' do
       device_na_ponta(enlace.ponta_a, classe: Devices::AirFiberLegado, distancia: '1500')
 
-      expect { enlace.distancia_atual }.to raise_error(ArgumentError, /comparison of String/)
+      expect(enlace.distancia_atual).to eq('1.5 km')
     end
   end
 
@@ -267,11 +270,12 @@ RSpec.describe Enlace do
   end
 
   describe 'exclusão' do
-    it 'exclui as extremidades e os devices ligados a elas' do
+    it 'exclui as extremidades e mantém os devices, sem vínculo' do
       device_na_ponta(enlace.ponta_a)
+      device = Device.last
 
-      expect { enlace.destroy }
-        .to change(EnlaceExtremidade, :count).by(-2).and change(Device, :count).by(-1)
+      expect { enlace.destroy }.to change(EnlaceExtremidade, :count).by(-2)
+      expect(device.reload).to have_attributes(deviceable_type: nil, deviceable_id: nil)
     end
   end
 end

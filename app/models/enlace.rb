@@ -31,10 +31,11 @@ class Enlace < ApplicationRecord
   validates :tecnologia, presence: true
   validates :capacidade_bytes, numericality: { greater_than: 0 }, allow_nil: true
   validate :duas_extremidades
+  validate :pontas_distintas
 
   before_validation :limpar_campo_irrelevante
 
-  RANSACK_ATTRIBUTES = %w[tecnologia].freeze
+  RANSACK_ATTRIBUTES = %w[tecnologia created_at id].freeze
   RANSACK_ASSOCIATIONS = %w[extremidades].freeze
 
   def ponta_a
@@ -81,8 +82,9 @@ class Enlace < ApplicationRecord
   end
 
   def distancia_atual
-    metros = ponta_a&.device&.distancia
-    return nil if metros.blank?
+    # Devices antigos gravaram a distância como texto
+    metros = Float(ponta_a&.device&.distancia.to_s, exception: false)
+    return nil if metros.nil?
 
     metros >= 1000 ? "#{(metros / 1000.0).round(2)} km" : "#{metros.round} m"
   end
@@ -104,6 +106,16 @@ class Enlace < ApplicationRecord
     return if extremidades.reject(&:marked_for_destruction?).size == 2
 
     errors.add(:base, 'um enlace precisa ter exatamente duas extremidades')
+  end
+
+  def pontas_distintas
+    pontas = extremidades.reject(&:marked_for_destruction?)
+
+    posicoes = pontas.filter_map(&:posicao)
+    errors.add(:base, 'as duas pontas precisam ter posições diferentes') if posicoes.uniq.size != posicoes.size
+
+    devices = pontas.filter_map(&:device_id_pretendido)
+    errors.add(:base, 'o mesmo equipamento não pode estar nas duas pontas') if devices.uniq.size != devices.size
   end
 
   # Um enlace Radio não usa cor de fibra, e um enlace Fibra não usa canal —

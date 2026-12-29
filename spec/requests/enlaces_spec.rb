@@ -85,15 +85,24 @@ RSpec.describe 'Enlaces', type: :request do
       )
     end
 
-    # Comportamento atual, um defeito: o Ransack converte "Radio" para o inteiro 0
-    # e o filtro de tecnologia não encontra nada.
-    %w[Radio Fibra].each do |tecnologia|
-      it "não encontra nenhum enlace ao filtrar por #{tecnologia}" do
-        get '/enlaces', params: { q: { tecnologia_eq: tecnologia } }
+    { 'Radio' => 'Concentrador Alfa ↔ Setor Beta', 'Fibra' => 'Concentrador Gama ↔ Setor Delta' }.each do |tecnologia, nome|
+      it "filtra por #{tecnologia} com o valor oferecido pelo formulário" do
+        get '/enlaces'
+        valor = pagina.css('select[name="q[tecnologia_eq]"] option').find { |o| o.text.strip == tecnologia }['value']
 
-        expect(response).to have_http_status(:ok)
-        expect(nomes_listados).to eq([])
+        get '/enlaces', params: { q: { tecnologia_eq: valor } }
+
+        expect(nomes_listados).to eq([nome])
       end
+    end
+
+    it 'lista os enlaces mais novos primeiro' do
+      enlace.update!(created_at: 1.day.ago)
+      outro_enlace.update!(created_at: 2.days.ago)
+
+      get '/enlaces'
+
+      expect(nomes_listados).to eq(['Concentrador Alfa ↔ Setor Beta', 'Concentrador Gama ↔ Setor Delta'])
     end
 
     it 'mostra 12 enlaces por página' do
@@ -243,11 +252,12 @@ RSpec.describe 'Enlaces', type: :request do
       )
     end
 
-    # Ver a spec de Enlace#distancia_atual: a página inteira quebra
-    it 'quebra quando o device da ponta A é um AirFiberLegado com distância' do
+    it 'mostra a distância de um AirFiberLegado gravada como texto' do
       Devices::AirFiberLegado.create!(deviceable: enlace.ponta_a, distancia: '1500')
 
-      expect { get "/enlaces/#{enlace.id}" }.to raise_error(ActionView::Template::Error, /comparison of String/)
+      get "/enlaces/#{enlace.id}"
+
+      expect(response.body).to include('1.5 km')
     end
   end
 
@@ -295,20 +305,16 @@ RSpec.describe 'Enlaces', type: :request do
       expect(criado.ponta_b).to have_attributes(infraestrutura: ponto, ip: IPAddr.new('192.0.2.22'), device: nil)
     end
 
-    # Comportamento atual, um defeito: o device_id grava o device antes de a ponta
-    # existir. O enlace é criado, mas o device fica sem vínculo (só com o tipo).
-    it 'não vincula o device escolhido' do
+    it 'vincula o device escolhido' do
       post '/enlaces', params: { enlace: parametros }
 
-      expect(Enlace.last.ponta_a.device).to be_nil
-      expect(livre.reload).to have_attributes(deviceable_type: 'EnlaceExtremidade', deviceable_id: nil)
+      expect(livre.reload.deviceable).to eq(Enlace.last.ponta_a)
     end
 
-    # Comportamento atual: não há tradução para a mensagem de sucesso
-    it 'avisa o sucesso com o texto de tradução ausente' do
+    it 'avisa o sucesso' do
       post '/enlaces', params: { enlace: parametros }
 
-      expect(flash[:notice]).to match(/translation missing.*pt-BR\.enlaces\.create\.sucesso/im)
+      expect(flash[:notice]).to eq('Enlace criado com sucesso.')
     end
 
     it 'volta ao formulário sem gravar quando é inválido' do
@@ -326,12 +332,12 @@ RSpec.describe 'Enlaces', type: :request do
       expect(response).to redirect_to("/enlaces/#{Enlace.last.id}")
     end
 
-    # Comportamento atual, um defeito: mesmo recusado, o formulário grava o tipo no device
-    it 'grava o deviceable_type no device mesmo quando é inválido', :aggregate_failures do
+    it 'não grava nada no device quando é inválido e mantém a escolha', :aggregate_failures do
       post '/enlaces', params: { enlace: parametros.merge(capacidade_bytes: '0') }
 
       expect(response).to have_http_status(422)
-      expect(livre.reload).to have_attributes(deviceable_type: 'EnlaceExtremidade', deviceable_id: nil)
+      expect(livre.reload).to have_attributes(deviceable_type: nil, deviceable_id: nil)
+      expect(valor_do_campo('enlace[extremidades_attributes][0][device_id]')).to eq(livre.id.to_s)
     end
 
     it 'não permite criar sem permissão' do
@@ -400,7 +406,7 @@ RSpec.describe 'Enlaces', type: :request do
       end.not_to change(EnlaceExtremidade, :count)
 
       expect(response).to redirect_to("/enlaces/#{enlace.id}")
-      expect(flash[:notice]).to match(/translation missing.*pt-BR\.enlaces\.update\.sucesso/im)
+      expect(flash[:notice]).to eq('Enlace atualizado com sucesso.')
       expect(enlace.reload.canal).to eq('44')
       expect(enlace.ponta_b).to have_attributes(infraestrutura: novo_ponto, ip: IPAddr.new('192.0.2.30'))
     end
@@ -413,21 +419,32 @@ RSpec.describe 'Enlaces', type: :request do
       expect(livre.reload.deviceable).to eq(enlace.ponta_a)
     end
 
-    # Comportamento atual: escolher "Nenhum" não desvincula
-    it 'mantém o device quando o campo vem vazio' do
+    it 'desvincula o device quando o campo vem vazio' do
       device = Devices::Ubiquiti.create!(mac: '02:00:00:00:00:01', deviceable: enlace.ponta_a)
 
       atualizar(ponta_a: { device_id: '' })
 
-      expect(device.reload.deviceable).to eq(enlace.ponta_a)
+      expect(device.reload).to have_attributes(deviceable_type: nil, deviceable_id: nil)
     end
 
-    # Comportamento atual, um defeito: trocar o device de uma ponta dá erro 500
-    it 'quebra ao trocar o device de uma ponta' do
-      Devices::Ubiquiti.create!(mac: '02:00:00:00:00:01', deviceable: enlace.ponta_a)
+    it 'troca o device de uma ponta' do
+      antigo = Devices::Ubiquiti.create!(mac: '02:00:00:00:00:01', deviceable: enlace.ponta_a)
       outro = Devices::Ubiquiti.create!(mac: '02:00:00:00:00:02')
 
-      expect { atualizar(ponta_a: { device_id: outro.id }) }.to raise_error(ActiveRecord::RecordNotUnique)
+      atualizar(ponta_a: { device_id: outro.id })
+
+      expect(outro.reload.deviceable).to eq(enlace.ponta_a)
+      expect(antigo.reload.deviceable).to be_nil
+    end
+
+    it 'troca os devices entre as duas pontas' do
+      de_a = Devices::Ubiquiti.create!(mac: '02:00:00:00:00:01', deviceable: enlace.ponta_a)
+      de_b = Devices::Ubiquiti.create!(mac: '02:00:00:00:00:02', deviceable: enlace.ponta_b)
+
+      atualizar(ponta_a: { device_id: de_b.id }, ponta_b: { device_id: de_a.id })
+
+      expect(de_b.reload.deviceable).to eq(enlace.ponta_a)
+      expect(de_a.reload.deviceable).to eq(enlace.ponta_b)
     end
 
     it 'não grava nada quando é inválido' do
@@ -460,15 +477,15 @@ RSpec.describe 'Enlaces', type: :request do
   describe 'DELETE /enlaces/:id' do
     before { enlace }
 
-    it 'exclui o enlace, as pontas e o device ligado', :aggregate_failures do
-      Devices::Ubiquiti.create!(deviceable: enlace.ponta_a)
+    it 'exclui o enlace e as pontas, mantendo o device', :aggregate_failures do
+      device = Devices::Ubiquiti.create!(deviceable: enlace.ponta_a)
 
       expect { delete "/enlaces/#{enlace.id}" }
         .to change(Enlace, :count).by(-1)
         .and change(EnlaceExtremidade, :count).by(-2)
-        .and change(Device, :count).by(-1)
+      expect(device.reload.deviceable_id).to be_nil
       expect(response).to redirect_to('/enlaces')
-      expect(flash[:notice]).to match(/translation missing.*pt-BR\.enlaces\.destroy\.sucesso/im)
+      expect(flash[:notice]).to eq('Enlace removido com sucesso.')
     end
 
     it 'não permite excluir sem permissão' do

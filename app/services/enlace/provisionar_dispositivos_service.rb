@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 # Verifica, via SNMP, os IPs configurados nas duas pontas de um enlace de
-# rádio e cria os devices (Devices::Ubiquiti) correspondentes quando ainda
-# não existirem.
+# rádio e cria os devices correspondentes quando ainda não existirem, com a
+# classe identificada pelo Devices::Detector.
 #
 # Uso:
 #   resultado = Enlace::ProvisionarDispositivosService.new(enlace: enlace).call
@@ -42,8 +42,10 @@ class Enlace::ProvisionarDispositivosService # rubocop:disable Style/ClassAndMod
   def provisionar(extremidade)
     return :sem_ip if extremidade.ip.blank?
 
-    device = extremidade.device || Devices::Ubiquiti.new(deviceable: extremidade)
-    criacao = device.new_record?
+    criacao = extremidade.device.nil?
+    device = extremidade.device || novo_device(extremidade)
+    return :nao_reconhecido if device.nil?
+    return :nao_suportado unless device.respond_to?(:atualizar_snmp!)
 
     return :inacessivel unless device.atualizar_snmp!
 
@@ -51,5 +53,9 @@ class Enlace::ProvisionarDispositivosService # rubocop:disable Style/ClassAndMod
   rescue ActiveRecord::RecordInvalid => e
     Rails.logger.warn("[Enlace ##{enlace.id}] falha ao criar/atualizar device para extremidade ##{extremidade.id}: #{e.message}")
     :mac_duplicado
+  end
+
+  def novo_device(extremidade)
+    Devices::Detector.resolve(extremidade.ip.to_s)&.new(deviceable: extremidade)
   end
 end

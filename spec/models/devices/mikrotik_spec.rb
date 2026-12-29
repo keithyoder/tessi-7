@@ -17,8 +17,8 @@ RSpec.describe Devices::Mikrotik do
       '/system/resource/print' => [[{ 'uptime' => '2d', 'version' => '7.16', 'cpu-load' => '15',
                                       'board-name' => 'RB-Novo' }]],
       '/system/routerboard/print' => [[{ 'model' => 'RB-Novo', 'serial-number' => 'SERIE1' }]],
-      '/ppp/active/print' => [[{ '.id' => '*1' }, { '.id' => '*2' }, { '!done' => nil }]],
-      '/ip/hotspot/active/print' => [[{ '.id' => '*1' }, { '!done' => nil }]]
+      '/ppp/active/print' => [[{ '!re' => nil, '.id' => '*1' }, { '!re' => nil, '.id' => '*2' }, { '!done' => nil }]],
+      '/ip/hotspot/active/print' => [[{ '!re' => nil, '.id' => '*1' }, { '!done' => nil }]]
     }
   end
 
@@ -100,6 +100,43 @@ RSpec.describe Devices::Mikrotik do
       it 'mantém as contagens anteriores em vez de gravar zero' do
         expect(device.atualizar!).to be(true)
         expect(device.reload).to have_attributes(firmware: '7.16', ppp_users_count: 40, hotspot_users_count: 12)
+      end
+    end
+
+    context 'quando o roteador recusa só a contagem de usuários' do
+      before do
+        recusa = [[{ '!trap' => nil, 'message' => 'not enough permissions' }, { '!done' => nil }]]
+        simular_roteador(respostas.merge('/ppp/active/print' => recusa, '/ip/hotspot/active/print' => recusa))
+      end
+
+      it 'mantém as contagens anteriores' do
+        expect(device.atualizar!).to be(true)
+        expect(device.reload).to have_attributes(firmware: '7.16', ppp_users_count: 40, hotspot_users_count: 12)
+      end
+    end
+
+    context 'quando não há usuários conectados' do
+      before do
+        vazio = [[{ '!done' => nil }]]
+        simular_roteador(respostas.merge('/ppp/active/print' => vazio, '/ip/hotspot/active/print' => vazio))
+      end
+
+      it 'grava zero' do
+        device.atualizar!
+
+        expect(device.reload).to have_attributes(ppp_users_count: 0, hotspot_users_count: 0)
+      end
+    end
+
+    context 'quando a resposta vem sem o uso de CPU' do
+      before do
+        simular_roteador(respostas.merge('/system/resource/print' => [[{ 'version' => '7.16' }]]))
+      end
+
+      it 'mantém o uso de CPU anterior' do
+        device.atualizar!
+
+        expect(device.reload).to have_attributes(firmware: '7.16', cpu_load: 7)
       end
     end
 

@@ -39,15 +39,13 @@ module Devices
     end
 
     def ppp_users
-      users = mk_command('/ppp/active/print')
-      (users[0].count - 1).to_s
+      contar_registros(mk_command('/ppp/active/print'))&.to_s
     rescue StandardError => e
       e.message
     end
 
     def hotspot_users
-      users = mk_command('/ip/hotspot/active/print')
-      (users[0].count - 1).to_s
+      contar_registros(mk_command('/ip/hotspot/active/print'))&.to_s
     rescue StandardError => e
       e.message
     end
@@ -70,8 +68,17 @@ module Devices
       Net::Ping::External.new(ip).ping?
     end
 
-    # Em caso de falha ppp_users e hotspot_users devolvem a mensagem de erro,
-    # que vira nil aqui para não substituir a última contagem
+    # Cada registro vem em uma sentença !re. O !trap indica consulta recusada,
+    # que não é o mesmo que nenhum usuário conectado.
+    def contar_registros(resposta)
+      sentencas = resposta[0]
+      return if sentencas.any? { |sentenca| sentenca.key?('!trap') }
+
+      sentencas.count { |sentenca| sentenca.key?('!re') }
+    end
+
+    # Em caso de falha ppp_users e hotspot_users devolvem nil ou a mensagem de
+    # erro, que vira nil aqui para não substituir a última contagem
     def contagens_de_usuarios
       {
         ppp_users_count: Integer(ppp_users, exception: false),
@@ -92,7 +99,7 @@ module Devices
         attrs[:firmware]   = info['version']
         attrs[:board_name] = info['board-name']
         attrs[:uptime]     = info['uptime']
-        attrs[:cpu_load]   = info['cpu-load'].to_s.to_i
+        attrs[:cpu_load]   = info['cpu-load']&.to_i
 
         if (board = info['board-name']).present?
           equipamento = Equipamento.find_by(fabricante: 'Mikrotik', modelo: board)

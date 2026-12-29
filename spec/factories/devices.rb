@@ -35,4 +35,11 @@ FactoryBot.define do
   factory :ubiquiti_device, class: 'Devices::Ubiquiti' do
     deviceable factory: %i[ponto]
   end
+
+  factory :mikrotik_device, class: 'Devices::Mikrotik' do
+    deviceable factory: %i[servidor]
+  end
+
+  # Sem dono e sem MAC: os dois são opcionais
+  factory :generico_device, class: 'Devices::Generico'
 end

@@ -98,8 +98,9 @@ module Devices
 
     private
 
-    def default_user     = deviceable&.usuario
-    def default_password = deviceable&.senha
+    # Nem todo dono tem credenciais (ElementoRede e EnlaceExtremidade não têm)
+    def default_user     = deviceable.try(:usuario)
+    def default_password = deviceable.try(:senha)
 
     # Serial mudou => hardware físico foi trocado. Desassocia o device antigo
     # (preservando seu histórico) e cria um device novo para o mesmo deviceable.

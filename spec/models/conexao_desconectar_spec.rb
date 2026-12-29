@@ -71,14 +71,26 @@ RSpec.describe Conexao, '#desconectar' do
     let(:ponto) { create(:ponto, :radio, servidor: servidor) }
     let(:ponto_novo) { create(:ponto, :fibra, servidor: outro_servidor) }
 
-    it 'não desconecta a sessão ao salvar' do
+    it 'desconecta a sessão no servidor e na tecnologia do ponto antigo' do
       conexao.update!(ponto: ponto_novo)
 
-      expect(chamadas).to be_empty
+      expect(chamadas).to eq(
+        [
+          acesso_ao_roteador(['/ip/hotspot/active/print', '?user=cliente_teste']),
+          acesso_ao_roteador(['/ip/hotspot/active/remove', '=.id=*1A'])
+        ]
+      )
+    end
+
+    it 'procura a sessão pelo usuário antigo quando o usuário também muda' do
+      conexao.update!(ponto: ponto_novo, usuario: 'cliente_renomeado')
+
+      expect(chamadas.first[:command]).to eq(['/ip/hotspot/active/print', '?user=cliente_teste'])
     end
 
     it 'passa a chamar o servidor do novo ponto' do
       conexao.update!(ponto: ponto_novo)
+      chamadas.clear
 
       described_class.find(conexao.id).desconectar
 
@@ -101,13 +113,13 @@ RSpec.describe Conexao, '#desconectar' do
     let(:ponto) { create(:ponto, :radio, servidor: servidor) }
     let(:ponto_novo) { create(:ponto, :fibra, servidor: outro_servidor) }
 
-    it 'envia a desconexão somente ao roteador do novo ponto, com os comandos da nova tecnologia' do
+    it 'desconecta uma única vez, no roteador do ponto antigo' do
       expect(conexao.servidor).to eq(servidor)
 
       conexao.update!(ponto: ponto_novo, plano: create(:plano))
 
-      expect(chamadas.pluck(:host).uniq).to eq(['192.0.2.2'])
-      expect(chamadas.map { |c| c[:command].first }).to eq(%w[/ppp/active/print /ppp/active/remove])
+      expect(chamadas.pluck(:host).uniq).to eq(['192.0.2.1'])
+      expect(chamadas.map { |c| c[:command].first }).to eq(%w[/ip/hotspot/active/print /ip/hotspot/active/remove])
     end
   end
 
@@ -153,20 +165,20 @@ RSpec.describe Conexao, '#desconectar' do
     context 'com um ponto de rádio' do
       let(:ponto) { create(:ponto, :radio, servidor: servidor) }
 
-      it 'ainda assim envia o remove, com o id vazio' do
+      it 'não envia o remove' do
         conexao.desconectar
 
-        expect(chamadas.last[:command]).to eq(['/ip/hotspot/active/remove', '=.id='])
+        expect(chamadas.map { |c| c[:command].first }).to eq(['/ip/hotspot/active/print'])
       end
     end
 
     context 'com um ponto de fibra' do
       let(:ponto) { create(:ponto, :fibra, servidor: servidor) }
 
-      it 'ainda assim envia o remove, com o id vazio' do
+      it 'não envia o remove' do
         conexao.desconectar
 
-        expect(chamadas.last[:command]).to eq(['/ppp/active/remove', '=.id='])
+        expect(chamadas.map { |c| c[:command].first }).to eq(['/ppp/active/print'])
       end
     end
   end
@@ -198,8 +210,8 @@ RSpec.describe Conexao, '#desconectar' do
 
     before { servidor.update!(senha: nil) }
 
-    it 'não chama o roteador e levanta NoMethodError' do
-      expect { conexao.desconectar }.to raise_error(NoMethodError)
+    it 'não chama o roteador nem levanta erro' do
+      expect { conexao.desconectar }.not_to raise_error
       expect(chamadas).to be_empty
     end
   end

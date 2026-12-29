@@ -97,8 +97,8 @@ RSpec.describe Device do
       expect(device).to have_attributes(name: nil, servidor_nome: nil)
     end
 
-    it 'levanta NoMethodError ao pedir o ip' do
-      expect { device.ip }.to raise_error(NoMethodError)
+    it 'não tem ip' do
+      expect(device.ip).to be_nil
     end
   end
 end

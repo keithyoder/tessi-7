@@ -9,7 +9,7 @@ module MatrizDePermissoes
   EDICAO = %i[edit update].freeze
   CADASTRO = %i[new create edit update].freeze
   LEITURA_SERVIDOR = (LEITURA + %i[mapa]).freeze
-  MODELOS = [Servidor, Ponto, Enlace, FibraRede, FibraCaixa].freeze
+  MODELOS = [Servidor, Ponto, Enlace, FibraRede, FibraCaixa, ElementoRede].freeze
 
   SEM_ACESSO = MODELOS.index_with { [] }.freeze
   ATENDENTE = MODELOS.index_with { LEITURA }.merge(Servidor => LEITURA_SERVIDOR).freeze
@@ -24,7 +24,8 @@ module MatrizDePermissoes
       Ponto => LEITURA + EDICAO,
       Enlace => LEITURA + CADASTRO,
       FibraRede => LEITURA + CADASTRO,
-      FibraCaixa => LEITURA + CADASTRO
+      FibraCaixa => LEITURA + CADASTRO,
+      ElementoRede => ACOES
     ),
     'financeiro_n1' => ATENDENTE,
     'financeiro_n2' => ATENDENTE

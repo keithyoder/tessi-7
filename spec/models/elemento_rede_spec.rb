@@ -36,6 +36,17 @@ RSpec.describe ElementoRede do
     expect(elemento).to have_attributes(ip: IPAddr.new('192.0.2.60'), ipv6: IPAddr.new('2001:db8::60'))
   end
 
+  it 'recusa um endereço inválido, da outra família ou com máscara, em vez de perdê-lo' do
+    %w[192.0.2.300 abc 2001:db8::1 192.0.2.5/24].each { |ip| expect(build(:olt, ip: ip)).not_to be_valid }
+    %w[2001:db8::g 192.0.2.5 2001:db8::5/64].each { |ip| expect(build(:olt, ipv6: ip)).not_to be_valid }
+    expect(described_class.find(create(:olt, ip: '192.0.2.5', ipv6: '2001:db8::5').id)).to be_valid
+  end
+
+  it 'usa as rotas e os parâmetros de ElementoRede em todos os tipos' do
+    expect([Switch, Olt, Roteador, Radio].map(&:model_name).uniq).to eq([described_class.model_name])
+    expect(described_class.model_name).to have_attributes(param_key: 'elemento_rede', route_key: 'elementos_rede')
+  end
+
   describe 'SNMP' do
     it 'aceita as versões 1, 2c e 3 e grava em branco como NULL' do
       expect(%w[1 2c 3].map { |versao| build(:switch, snmp_versao: versao) }).to all(be_valid)
@@ -57,7 +68,7 @@ RSpec.describe ElementoRede do
   end
 
   it 'não expõe as observações à busca' do
-    expect(described_class.ransackable_attributes).to match_array(%w[nome type ativo gerenciavel])
+    expect(described_class.ransackable_attributes).to match_array(%w[nome type ativo gerenciavel ip_string ipv6_string])
   end
 
   describe 'device' do

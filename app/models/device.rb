@@ -100,8 +100,8 @@ class Device < ApplicationRecord
   end
 
   def label_for_select
-    parts = [mac, equipamento&.modelo].compact
-    parts.any? ? parts.join(' · ') : "Device ##{id}"
+    # Sem MAC, o número distingue dois equipamentos do mesmo modelo
+    [mac || "Device ##{id}", equipamento&.modelo].compact.join(' · ')
   end
 
   private

@@ -25,6 +25,20 @@ RSpec.describe Devices::Generico do
     expect(build(:generico_device, mac: '02:00:00:00:00:01')).not_to be_valid
   end
 
+  it 'grava o MAC no formato dos leitores SNMP e recusa um inválido' do
+    %w[02:00:00:00:00:ab 02-00-00-00-00-AB 0200.0000.00ab 0200000000ab].each do |mac|
+      expect(build(:generico_device, mac: mac)).to be_valid.and have_attributes(mac: '02:00:00:00:00:AB')
+    end
+    expect(build(:generico_device, mac: '02:00')).not_to be_valid
+  end
+
+  it 'mostra o número nas listas quando não tem MAC' do
+    device = create(:generico_device, equipamento: equipamento)
+
+    expect(device.label_for_select).to eq("Device ##{device.id} · SW-24")
+    expect(build(:generico_device, mac: '02:00:00:00:00:01').label_for_select).to eq('02:00:00:00:00:01')
+  end
+
   it 'não lê nem configura nada' do
     device = create(:generico_device, deviceable: create(:switch))
 

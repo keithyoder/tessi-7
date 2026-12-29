@@ -1,0 +1,57 @@
+/ app/views/elementos_rede/_form.html.slim
+= simple_form_for(elemento) do |f|
+  = f.error_notification message: 'Verifique os campos indicados abaixo.'
+
+  .card.border-0.shadow-sm.mb-4
+    .card-body.p-4
+      h6.text-muted.text-uppercase.fw-semibold.mb-3.small Identificação
+      .row.g-3
+        .col-12.col-md-6
+          = f.input :nome, input_html: { autofocus: true, placeholder: 'Nome do elemento' }
+        .col-12.col-md-6
+          - if elemento.persisted?
+            = f.input :type, collection: tipos_de_elemento_rede, include_blank: false, disabled: true, required: false, \
+              hint: 'O tipo não pode ser alterado depois do cadastro'
+          - else
+            = f.input :type, collection: tipos_de_elemento_rede, include_blank: 'Selecione', required: true
+        .col-12.col-md-6
+          = f.input :ativo, as: :boolean
+        .col-12.col-md-6
+          = f.input :gerenciavel, as: :boolean, hint: 'Desmarque para um equipamento sem interface de gerência'
+
+  .card.border-0.shadow-sm.mb-4
+    .card-body.p-4
+      h6.text-muted.text-uppercase.fw-semibold.mb-3.small Rede
+      .row.g-3
+        .col-12.col-md-6
+          = f.input :ip, as: :string, required: false, hint: 'Opcional'
+        .col-12.col-md-6
+          = f.input :ipv6, as: :string, required: false, hint: 'Opcional'
+        .col-12.col-md-6
+          = f.input :snmp_versao, collection: ElementoRede::VERSOES_SNMP, include_blank: 'Nenhuma', required: false, \
+            hint: 'A comunidade e as senhas do SNMP não são guardadas no ERP'
+        .col-12.col-md-6
+          = f.input :snmp_porta, as: :integer, required: false, input_html: { min: 1, max: 65_535, placeholder: '161' }
+
+  .card.border-0.shadow-sm.mb-4 data-controller="dispositivo" data-dispositivo-novo-value=ElementoRede::NOVO_DEVICE
+    .card-body.p-4
+      h6.text-muted.text-uppercase.fw-semibold.mb-3.small Dispositivo
+      .row.g-3
+        .col-12.col-md-6
+          = f.input :device_id, collection: opcoes_de_device(elemento), include_blank: 'Nenhum', required: false, \
+            hint: 'Ao trocar, o dispositivo anterior é desvinculado e continua cadastrado com seus backups', \
+            input_html: { data: { dispositivo_target: 'escolha', action: 'change->dispositivo#alternar' } }
+      .row.g-3 data-dispositivo-target="novo"
+        .col-12.col-md-6
+          = f.input :novo_device_equipamento_id, collection: opcoes_de_equipamento, include_blank: 'Selecione', \
+            required: false, hint: 'Só para um novo dispositivo. Modelos são cadastrados em Configurações > Equipamentos'
+        .col-12.col-md-6
+          = f.input :novo_device_mac, as: :string, required: false, hint: 'Opcional', \
+            input_html: { placeholder: 'AA:BB:CC:DD:EE:FF' }
+
+  .card.border-0.shadow-sm.mb-4
+    .card-body.p-4
+      = f.input :observacoes, as: :text, required: false, input_html: { rows: 3 }, \
+        hint: 'Visível a todos os atendentes: não escreva senhas aqui'
+
+  = form_actions(elemento)

@@ -43,7 +43,7 @@ class Servidor < ApplicationRecord
   RANSACK_ASSOCIATIONS = %w[].freeze
 
   def self.to_csv
-    attributes = %w[id nome ip ativo api_porta ssh_porta snmp_porta snmp_comunidade]
+    attributes = %w[id nome ip ativo api_porta ssh_porta snmp_porta]
     CSV.generate(headers: true) do |csv|
       csv << attributes
 

@@ -24,7 +24,7 @@
             .col-12
               .d-flex.justify-content-between.align-items-center
                 span.text-muted Senha
-                code.bg-light.px-2.py-1.rounded = servidor.senha.present? ? servidor.senha : "••••••••"
+                code.bg-light.px-2.py-1.rounded = valor_sigiloso(servidor.senha, servidor)
 
             .col-12
               .d-flex.justify-content-between.align-items-center
@@ -48,7 +48,7 @@
             .col-12
               .d-flex.justify-content-between.align-items-center
                 span.text-muted Comunidade SNMP
-                code.bg-light.px-2.py-1.rounded = servidor.snmp_comunidade
+                code.bg-light.px-2.py-1.rounded = valor_sigiloso(servidor.snmp_comunidade, servidor)
 
             .col-12
               .d-flex.justify-content-between.align-items-center
@@ -58,7 +58,7 @@
             .col-12
               .d-flex.justify-content-between.align-items-center
                 span.text-muted Secret Radius
-                code.bg-light.px-2.py-1.rounded = servidor.radius_secret.present? ? servidor.radius_secret : "••••••••"
+                code.bg-light.px-2.py-1.rounded = valor_sigiloso(servidor.radius_secret, servidor)
 
             .col-12
               .d-flex.justify-content-between.align-items-center

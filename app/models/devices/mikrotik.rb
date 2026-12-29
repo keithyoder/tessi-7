@@ -6,7 +6,14 @@ module Devices
                    :board_name, :serial_number, :uptime, :cpu_load,
                    :ppp_users_count, :hotspot_users_count
 
-    def mk_command(command)
+    # Segundos para abrir a conexão. O padrão da gem (60) faria poucos
+    # roteadores fora do ar segurarem o MonitorarServidoresJob por vários minutos.
+    CONN_TIMEOUT = 5
+
+    # Sem isto a gem cancela a consulta ao chegar a 1000 respostas
+    SEM_LIMITE = 0
+
+    def mk_command(command, **opcoes)
       return unless effective_user.present? && effective_password.present?
 
       MTik.command(
@@ -15,7 +22,9 @@ module Devices
         pass: effective_password,
         use_ssl: true,
         unencrypted_plaintext: true,
-        command:
+        conn_timeout: CONN_TIMEOUT,
+        command:,
+        **opcoes
       )
     end
 
@@ -34,15 +43,13 @@ module Devices
     end
 
     def ppp_users
-      users = mk_command('/ppp/active/print')
-      (users[0].count - 1).to_s
+      contar_registros(mk_command('/ppp/active/print', limit: SEM_LIMITE))&.to_s
     rescue StandardError => e
       e.message
     end
 
     def hotspot_users
-      users = mk_command('/ip/hotspot/active/print')
-      (users[0].count - 1).to_s
+      contar_registros(mk_command('/ip/hotspot/active/print', limit: SEM_LIMITE))&.to_s
     rescue StandardError => e
       e.message
     end
@@ -65,14 +72,38 @@ module Devices
       Net::Ping::External.new(ip).ping?
     end
 
+    # Cada registro vem em uma sentença !re. O !trap indica consulta recusada,
+    # que não é o mesmo que nenhum usuário conectado.
+    def contar_registros(resposta)
+      sentencas = resposta[0]
+      return if sentencas.any? { |sentenca| sentenca.key?('!trap') }
+
+      sentencas.count { |sentenca| sentenca.key?('!re') }
+    end
+
+    # Em caso de falha ppp_users e hotspot_users devolvem nil ou a mensagem de
+    # erro, que vira nil aqui para não substituir a última contagem
+    def contagens_de_usuarios
+      {
+        ppp_users_count: Integer(ppp_users, exception: false),
+        hotspot_users_count: Integer(hotspot_users, exception: false)
+      }
+    end
+
+    # Retorna false, sem alterar as leituras gravadas, quando o roteador não
+    # responde ou quando faltam credenciais para consultá-lo.
     def atualizar!
+      info  = system_info.presence
+      placa = routerboard_info.presence
+      return false if info.nil? && placa.nil?
+
       attrs = { last_seen_at: Time.current }
 
-      if (info = system_info)
+      if info
         attrs[:firmware]   = info['version']
         attrs[:board_name] = info['board-name']
         attrs[:uptime]     = info['uptime']
-        attrs[:cpu_load]   = info['cpu-load'].to_s.to_i
+        attrs[:cpu_load]   = info['cpu-load']&.to_i
 
         if (board = info['board-name']).present?
           equipamento = Equipamento.find_by(fabricante: 'Mikrotik', modelo: board)
@@ -81,16 +112,13 @@ module Devices
         end
       end
 
-      novo_serial = routerboard_info&.dig('serial-number')
+      novo_serial = placa&.dig('serial-number')
       if novo_serial.present? && serial_number.present? && novo_serial != serial_number
         return substituir_hardware!(novo_serial)
       end
 
-      attrs[:serial_number]       = novo_serial if novo_serial.present?
-      attrs[:ppp_users_count]     = ppp_users.to_i
-      attrs[:hotspot_users_count] = hotspot_users.to_i
-
-      update!(attrs.compact)
+      attrs[:serial_number] = novo_serial if novo_serial.present?
+      update!(attrs.merge(contagens_de_usuarios).compact)
     rescue MTik::Error, Errno::ECONNREFUSED, Errno::EHOSTUNREACH => e
       Rails.logger.warn("Falha ao atualizar Mikrotik device #{id} (#{ip}): #{e.message}")
       false

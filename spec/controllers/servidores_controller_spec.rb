@@ -61,4 +61,17 @@ RSpec.describe ServidoresController, type: :controller do
       expect(response.body).to include('deixe em branco para manter o atual')
     end
   end
+
+  describe 'GET #mapa' do
+    it 'envia ao navegador os dados do mapa sem as senhas' do
+      ponto = create(:ponto, nome: 'Ponto do mapa', senha: 'senha-do-ponto')
+      create(:conexao, ponto: ponto, senha: 'senha-da-conexao', latitude: -8.1, longitude: -36.1)
+
+      get :mapa, params: { id: ponto.servidor_id }
+
+      json = controller.view_assigns['desconectadas']
+      expect(JSON.parse(json).first).to include('ip', 'pessoa', 'ponto' => hash_including('nome' => 'Ponto do mapa'))
+      expect(json).not_to include('senha')
+    end
+  end
 end

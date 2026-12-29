@@ -18,7 +18,7 @@ turbo-frame id=id_frame
         tbody
           - @autenticacoes.each do |autenticacao|
             tr
-              td.ps-4 = link_to autenticacao.username, autenticacao.conexao, class: 'text-decoration-none'
+              td.ps-4 = link_to autenticacao.username, autenticacao.conexao, class: 'text-decoration-none', data: { turbo_frame: '_top' }
               td = autenticacao.reply
               td.text-end.pe-4 = l(autenticacao.authdate, format: :date_time)
 

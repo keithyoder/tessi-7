@@ -67,28 +67,11 @@ class Servidor < ApplicationRecord
   end
 
   def desconectar_hotspot(usuario)
-    id = mk_command(
-      [
-        '/ip/hotspot/active/print',
-        "?user=#{usuario}"
-      ]
-    )[0][0]['.id']
-    mk_command(['/ip/hotspot/active/remove', "=.id=#{id}"])
-  rescue MTik::Error, Errno::ECONNREFUSED, Errno::EHOSTUNREACH => e
-    Rails.logger.info e.message
+    remover_sessao('/ip/hotspot/active', "?user=#{usuario}")
   end
 
   def desconectar_pppoe(usuario)
-    id = mk_command(
-      [
-        '/ppp/active/print',
-        '=.proplist=.id',
-        "?name=#{usuario}"
-      ]
-    )[0][0]['.id']
-    mk_command(['/ppp/active/remove', "=.id=#{id}"])
-  rescue MTik::Error, Errno::ECONNREFUSED, Errno::EHOSTUNREACH => e
-    Rails.logger.info e.message
+    remover_sessao('/ppp/active', '=.proplist=.id', "?name=#{usuario}")
   end
 
   def ppp_users
@@ -142,5 +125,19 @@ class Servidor < ApplicationRecord
 
   def to_s
     nome
+  end
+
+  private
+
+  def remover_sessao(menu, *filtro)
+    resposta = mk_command(["#{menu}/print", *filtro])
+    return Rails.logger.warn("Servidor #{id} sem usuário ou senha: sessão não derrubada") if resposta.nil?
+
+    sessao = resposta.dig(0, 0, '.id')
+    return if sessao.blank?
+
+    mk_command(["#{menu}/remove", "=.id=#{sessao}"])
+  rescue MTik::Error, Errno::ECONNREFUSED, Errno::EHOSTUNREACH => e
+    Rails.logger.info e.message
   end
 end

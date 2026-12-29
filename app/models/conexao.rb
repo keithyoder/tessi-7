@@ -194,12 +194,14 @@ class Conexao < ApplicationRecord
     end
   end
 
-  def desconectar
+  # Recebe o ponto e o usuário com que a sessão foi autenticada, que podem não
+  # ser os atuais quando a conexão acabou de ser alterada.
+  def desconectar(ponto: self.ponto, usuario: self.usuario)
     Rails.logger.info "Desconectando usuario #{usuario}"
     if ponto.tecnologia == 'Radio'
-      servidor.desconectar_hotspot(usuario)
+      ponto.servidor.desconectar_hotspot(usuario)
     else
-      servidor.desconectar_pppoe(usuario)
+      ponto.servidor.desconectar_pppoe(usuario)
     end
   end
 
@@ -218,6 +220,11 @@ class Conexao < ApplicationRecord
     atualizar_senha(true)
     atualizar_ip_e_mac(true)
     atualizar_velocidade(true)
+  end
+
+  # Reescreve as linhas RADIUS que dependem da tecnologia do ponto
+  def reescrever_enderecos
+    atualizar_ip_e_mac(true)
   end
 
   def endereco
@@ -261,12 +268,15 @@ class Conexao < ApplicationRecord
   private
 
   def on_commit
-    if saved_change_to_bloqueado?
-      criar_atendimento
-      desconectar
-    elsif saved_change_to_plano_id? || saved_change_to_inadimplente?
-      desconectar
-    end
+    criar_atendimento if saved_change_to_bloqueado?
+    return unless saved_change_to_bloqueado? || saved_change_to_inadimplente? ||
+                  saved_change_to_plano_id? || saved_change_to_ponto_id?
+
+    desconectar(ponto: ponto_da_sessao, usuario: usuario_before_last_save)
+  end
+
+  def ponto_da_sessao
+    saved_change_to_ponto_id? ? Ponto.find(ponto_id_before_last_save) : ponto
   end
 
   def atualizar_senha(forcar = false)
@@ -289,9 +299,16 @@ class Conexao < ApplicationRecord
       conexao_verificar_atributos.where(atributo: RADIUS_HOTSPOT_IP).destroy_all
       atr = conexao_verificar_atributos.where(atributo: 'Calling-Station-Id').first_or_create
       atr.update!(op: '==', valor: mac)
-      atr = conexao_enviar_atributos.where(atributo: RADIUS_PPPOE_IP).first_or_create
-      atr.update!(op: ':=', valor: ip.to_s)
+      atualizar_ip_pppoe
     end
+  end
+
+  # Sem ip fixo, não envia Framed-IP-Address: o roteador usa o pool dele
+  def atualizar_ip_pppoe
+    linhas = conexao_enviar_atributos.where(atributo: RADIUS_PPPOE_IP)
+    return linhas.destroy_all if ip.blank?
+
+    linhas.first_or_create.update!(op: ':=', valor: ip.to_s)
   end
 
   def atualizar_velocidade(forcar = false)

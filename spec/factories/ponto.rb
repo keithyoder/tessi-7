@@ -28,8 +28,9 @@ FactoryBot.define do
     # Trait para pontos de fibra
     trait :fibra do
       tecnologia { :Fibra }
-      sistema { 'OLT Fiberhome' }
-      equipamento { 'AN5516-06' }
+      # Ponto de fibra é um servidor PPPoE no roteador; `equipamento` só tem modelos de rádio
+      sistema { :Mikrotik }
+      equipamento { nil }
       sequence(:nome) { |n| "OLT Fibra #{n}" }
     end
   end

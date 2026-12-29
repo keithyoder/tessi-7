@@ -15,7 +15,7 @@ class EnlacesController < ApplicationController
     consulta = filtrar_por_infraestrutura(Enlace.distinct)
 
     @q = consulta.ransack(params[:q])
-    @q.sorts = 'created_at desc' if @q.sorts.empty?
+    @q.sorts = ['created_at desc', 'id desc'] if @q.sorts.empty?
     @search_params = params.fetch(:q, {}).permit(:tecnologia_eq).to_h
 
     @pagy, @enlaces = pagy(

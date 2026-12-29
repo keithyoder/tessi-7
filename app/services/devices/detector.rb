@@ -2,9 +2,8 @@
 
 module Devices
   # Identifica, via SNMP, qual classe de Device corresponde a um IP —
-  # usado por Devices::Provisioner antes de criar o registro. Atenção:
-  # Enlace::ProvisionarDispositivosService não passa por aqui; cria
-  # Devices::Ubiquiti diretamente.
+  # usado por Devices::Provisioner e Enlace::ProvisionarDispositivosService
+  # antes de criar o registro.
   class Detector
     require 'snmp'
 

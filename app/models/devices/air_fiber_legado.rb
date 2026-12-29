@@ -14,7 +14,7 @@ module Devices
       attrs[:modo] = info[:modo] if info[:modo].present?
       attrs[:ssid] = info[:ssid] if info[:ssid].present?
       attrs[:status] = info[:status] if info[:status].present?
-      attrs[:distancia] = info[:distancia] if info[:distancia].present?
+      attrs[:distancia] = info[:distancia].to_f if info[:distancia].present?
       attrs[:tx_power_eirp] = info[:tx_power_eirp] if info[:tx_power_eirp].present?
       attrs[:signal_chain0] = info[:signal_chain0].to_i if info[:signal_chain0].present?
       attrs[:signal_chain1] = info[:signal_chain1].to_i if info[:signal_chain1].present?

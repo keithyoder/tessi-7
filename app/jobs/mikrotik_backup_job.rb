@@ -6,7 +6,7 @@ class MikrotikBackupJob < ApplicationJob
   def perform
     Servidor.ativo.each do |servidor|
       servidor.copiar_backup
-    rescue NoMethodError, Errno::ETIMEDOUT, Errno::ECONNREFUSED, Net::FTPPermError, Errno::EHOSTUNREACH => e
+    rescue NoMethodError, SystemCallError, SocketError, IOError, Timeout::Error, Net::FTPError => e
       Rails.logger.info e.message
       next
     end

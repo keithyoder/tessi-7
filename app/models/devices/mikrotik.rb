@@ -13,13 +13,14 @@ module Devices
     # Sem isto a gem cancela a consulta ao chegar a 1000 respostas
     SEM_LIMITE = 0
 
-    def mk_command(command, **opcoes)
-      return unless effective_user.present? && effective_password.present?
+    # Donos que recebem o usuário do ERP. Um device de Conexao está na casa do
+    # cliente, e a senha dos roteadores nunca pode ser enviada para lá.
+    DONOS_DA_REDE = %w[Servidor Ponto EnlaceExtremidade ElementoRede].freeze
 
-      MTik.command(
+    def mk_command(command, **opcoes)
+      AcessoMikrotik.executar(
+        credenciais: credenciais_mikrotik,
         host: ip,
-        user: effective_user,
-        pass: effective_password,
         use_ssl: true,
         unencrypted_plaintext: true,
         conn_timeout: CONN_TIMEOUT,
@@ -125,6 +126,15 @@ module Devices
     end
 
     private
+
+    # Próprias do device, depois o usuário do ERP, depois o cadastro do dono
+    def credenciais_mikrotik
+      proprias = (usuario.present? || senha.present?) &&
+                 AcessoMikrotik.credencial(effective_user, effective_password, 'device')
+      ambiente = AcessoMikrotik.do_ambiente if deviceable_type.in?(DONOS_DA_REDE)
+
+      [proprias || nil, ambiente, AcessoMikrotik.credencial(default_user, default_password, 'cadastro')].compact
+    end
 
     # Nem todo dono tem credenciais (ElementoRede e EnlaceExtremidade não têm)
     def default_user     = deviceable.try(:usuario)

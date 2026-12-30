@@ -27,7 +27,7 @@
 #
 class Servidor < ApplicationRecord
   require 'csv'
-  require 'cgi'
+  require 'net/ftp'
   include Ransackable
   include Deviceable
 
@@ -54,16 +54,18 @@ class Servidor < ApplicationRecord
   end
 
   def mk_command(command)
-    return unless usuario.present? && senha.present?
-
-    MTik.command(
+    AcessoMikrotik.executar(
+      credenciais: credenciais_mikrotik,
       host: ip.to_s,
-      user: usuario,
-      pass: senha,
       use_ssl: true,
       unencrypted_plaintext: true,
       command:
     )
+  end
+
+  # O usuário do ERP, do ambiente, e depois o gravado neste cadastro
+  def credenciais_mikrotik
+    [AcessoMikrotik.do_ambiente, AcessoMikrotik.credencial(usuario, senha, 'cadastro')].compact
   end
 
   def desconectar_hotspot(usuario)
@@ -105,10 +107,13 @@ class Servidor < ApplicationRecord
   end
 
   def copiar_backup
-    login = "#{CGI.escape(usuario)}:#{CGI.escape(senha)}"
-    filename = ERB::Util.url_encode(nome)
-    fi = URI.open("ftp://#{login}@#{ip}/#{filename}-backup.rsc")
-    backup.attach(io: fi, filename: "#{nome}-backup.rsc")
+    arquivo = "#{nome}-backup.rsc"
+    conteudo = AcessoMikrotik.com_alternativas(ip, credenciais_mikrotik, ->(e) { e.is_a?(Net::FTPPermError) }) do |c|
+      baixar_por_ftp(c, arquivo)
+    end
+    return if conteudo.nil?
+
+    backup.attach(io: StringIO.new(conteudo), filename: arquivo)
   end
 
   def backup_status
@@ -129,6 +134,14 @@ class Servidor < ApplicationRecord
 
   private
 
+  def baixar_por_ftp(credencial, arquivo)
+    Net::FTP.open(ip.to_s, open_timeout: 10, read_timeout: 60) do |ftp|
+      ftp.passive = true
+      ftp.login(credencial.usuario, credencial.senha)
+      ftp.getbinaryfile(arquivo, nil)
+    end
+  end
+
   def remover_sessao(menu, *filtro)
     resposta = mk_command(["#{menu}/print", *filtro])
     return Rails.logger.warn("Servidor #{id} sem usuário ou senha: sessão não derrubada") if resposta.nil?
@@ -136,7 +149,10 @@ class Servidor < ApplicationRecord
     sessao = resposta.dig(0, 0, '.id')
     return if sessao.blank?
 
-    mk_command(["#{menu}/remove", "=.id=#{sessao}"])
+    resultado = mk_command(["#{menu}/remove", "=.id=#{sessao}"])
+    return unless resultado&.dig(0)&.any? { |sentenca| sentenca.key?('!trap') }
+
+    Rails.logger.warn("Servidor #{id} recusou remover a sessão: conferir as permissões do usuário")
   rescue MTik::Error, SystemCallError, SocketError, IOError, OpenSSL::SSL::SSLError => e
     Rails.logger.warn("Servidor #{id}: sessão não derrubada (#{e.class}: #{e.message})")
   end
